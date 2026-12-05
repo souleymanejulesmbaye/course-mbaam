@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>COURSE MBAAM</title><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14513a"><style>*,*::before,*::after{box-sizing:border-box}:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>COURSE MBAAM</title></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
@@ -709,7 +709,7 @@ const zoneOf = i => ZONE[((i % N) + N) % N];
 
 
 let P = [], NR = [], ANG = [], TLEN = 0, SEG = 1, WALLS = [];
-const N = 600, W = 14, HALF = W / 2, WALL = HALF + 7.5;
+const N = 600, W = 20, HALF = W / 2, WALL = HALF + 4, CURB = 1.4, LK = HALF / 7; // LK : écarte les objets placés pour l'ancienne largeur
 let LAPS = 3;
 let smokeSpots = [], crossers = [], flags = [], world = null, waterMat = null, obstacles = [], pickups = [], muds = [], ramps = [], fans = null, floaters = [], distField = null, DF = null;
 const at = (i, lat, y = 0) => { i = ((i % N) + N) % N; return new V3(P[i].x + NR[i].x * lat, y, P[i].z + NR[i].z * lat); };
@@ -836,7 +836,12 @@ function buildCity(cid) {
   const circ = CIRCUITS[cid]; disposeWorld(); curCircuit = cid; cfg = CITYCFG[circ.city];
   seed = circ.seed * 7919;
   world = new THREE.Group(); scene.add(world);
-  const curve = new THREE.CatmullRomCurve3(circ.ctrl.map(([x, z]) => new V3(x, 0, z)), true, 'centripetal');
+  let curve = new THREE.CatmullRomCurve3(circ.ctrl.map(([x, z]) => new V3(x, 0, z)), true, 'centripetal');
+  { // lissage : chaque virage s'étale sur plusieurs dizaines de mètres
+    const M = 1200, Q = curve.getSpacedPoints(M).slice(0, M), w = Math.round(40 / (curve.getLength() / M));
+    for (let pass = 0; pass < 3; pass++) { const R = []; for (let i = 0; i < M; i++) { let x = 0, z = 0; for (let j = -w; j <= w; j++) { const q = Q[(i + j + M) % M]; x += q.x; z += q.z; } R.push(new V3(x / (2 * w + 1), 0, z / (2 * w + 1))); } Q.splice(0, M, ...R); }
+    const o = Q[0].clone(); for (const q of Q) q.sub(o); // la ligne de départ reste à l'origine
+    curve = new THREE.CatmullRomCurve3(Q, true, 'centripetal'); }
   P = curve.getSpacedPoints(N).slice(0, N); TLEN = curve.getLength(); SEG = TLEN / N; NR = []; ANG = [];
   for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N]; const t = new V3(b.x - a.x, 0, b.z - a.z).normalize(); NR[i] = new V3(-t.z, 0, t.x); ANG[i] = Math.atan2(t.x, t.z); }
   computeZones();
@@ -885,7 +890,13 @@ function buildCity(cid) {
     for (let i = 0; i <= N; i++) { const k = i % N, p = P[k], n = NR[k]; for (const s of [1, -1]) { spos.push(p.x + n.x * s * HALF, 0.035, p.z + n.z * s * HALF, p.x + n.x * s * (HALF + 5), 0.035, p.z + n.z * s * (HALF + 5)); suv.push(0, 0.5, 1, 0.5); } }
     for (let i = 0; i < N; i++) for (const o of [0, 2]) { const a2 = 4 * i + o, b2 = a2 + 1, c2 = a2 + 4, d2 = a2 + 5; sind.push(a2, c2, b2, b2, c2, d2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2)); sg.setIndex(sind); sg.computeVertexNormals();
-    const sh = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: shoulderTex(cfg.shoulder), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); sh.receiveShadow = true; world.add(sh); }
+    const sh = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: shoulderTex(cfg.shoulder), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); sh.receiveShadow = true; world.add(sh);
+    // bordures rouges et blanches : elles marquent nettement la limite de la piste
+    const cpos = [], ccol = [], cind = [], red = C('#c8302a'), white = C('#f4efe2'), line = C('#fbf6ec'), stripe = Math.max(1, Math.round(3 / SEG));
+    const quad = (i, a, b, y, col) => { const j = (i + 1) % N, n0 = cpos.length / 3; for (const k of [i, j]) { const p = P[k], n = NR[k]; cpos.push(p.x + n.x * a, y, p.z + n.z * a, p.x + n.x * b, y, p.z + n.z * b); for (let t = 0; t < 2; t++) ccol.push(col.r, col.g, col.b); } cind.push(n0, n0 + 2, n0 + 1, n0 + 1, n0 + 2, n0 + 3); };
+    for (let i = 0; i < N; i++) { const col = Math.floor(i / stripe) % 2 ? white : red; for (const s of [1, -1]) { quad(i, s * (HALF - 0.2), s * (HALF + CURB), 0.07, col); quad(i, s * (HALF - 0.75), s * (HALF - 0.45), 0.06, line); } }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(ccol, 3)); cg.setIndex(cind); cg.computeVertexNormals();
+    const curb = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); curb.receiveShadow = true; world.add(curb); }
   const placed = []; let schoolFlag = null;
   // ligne de départ et arche
   { const [c, g] = cv(128, 16); for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? '#2b1d12' : '#fbf6ec'; g.fillRect(x * 8, y * 8, 8, 8); }
@@ -1133,7 +1144,7 @@ function buildItems() {
   obstacles = []; pickups = []; muds = []; ramps = [];
   const crateM = S('#9a6b3f'), barrelM = S('#2b5a8a', { roughness: 0.6 }), basketM = S('#c9a15b');
   const addObs = (type, i, lat) => {
-    let mesh, r;
+    lat *= LK; let mesh, r;
     if (type === 'crate') { mesh = new THREE.Mesh(BX(1.3, 1.3, 1.3), crateM); mesh.position.y = 0.65; r = 0.9; }
     else if (type === 'barrel') { mesh = new THREE.Mesh(CY(0.6, 0.6, 1.3, 12), barrelM); mesh.position.y = 0.65; r = 0.8; }
     else { mesh = new THREE.Mesh(CY(0.7, 0.5, 0.6, 10), basketM); mesh.position.y = 0.3; r = 0.8; mesh.scale.set(1.2, 1, 1.2); }
@@ -1142,12 +1153,12 @@ function buildItems() {
   };
   [['crate', 92, -3], ['crate', 96, 2.2], ['barrel', 200, 0.5], ['barrel', 206, 4.2], ['barrel', 206, -4], ['basket', MA + 18, -2.5], ['basket', MA + 26, 3], ['basket', MA + 41, 0], ['crate', MA + 56, -4.4], ['crate', 505, 2.8], ['barrel', 575, -2]].filter(a => Math.abs(a[1] - RAMP) > 8).forEach(a => addObs(...a));
   const mudM = new THREE.MeshLambertMaterial({ color: C('#5b3a1e'), transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
-  [[150, 1.5, 3.2], [420, -2.5, 3.6], [270, 3.5, 2.6]].filter(a => Math.abs(a[0] - RAMP) > 8).forEach(([i, lat, r]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), mudM), p = at(i, lat, 0.06); m.position.copy(p); m.rotation.set(-Math.PI / 2, ANG[i], 0, 'YXZ'); m.scale.set(1, 1.4, 1); m.receiveShadow = true; world.add(m); muds.push({ idx: i, lat, x: p.x, z: p.z, r: r * 1.1 }); });
+  [[150, 1.5, 3.2], [420, -2.5, 3.6], [270, 3.5, 2.6]].filter(a => Math.abs(a[0] - RAMP) > 8).forEach(([i, lat, r]) => { lat *= LK; const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), mudM), p = at(i, lat, 0.06); m.position.copy(p); m.rotation.set(-Math.PI / 2, ANG[i], 0, 'YXZ'); m.scale.set(1, 1.4, 1); m.receiveShadow = true; world.add(m); muds.push({ idx: i, lat, x: p.x, z: p.z, r: r * 1.1 }); });
   { const i = RAMP, g = new THREE.Group(), rp = new THREE.Mesh(BX(5, 0.3, 4.4), S('#8b5e34')); rp.rotation.x = -0.22; rp.position.y = 0.45; rp.castShadow = rp.receiveShadow = true; g.add(rp);
     const st = new THREE.Mesh(BX(5.05, 0.06, 0.5), S('#d9822b')); st.position.set(0, 0.95, 1.9); st.rotation.x = -0.22; g.add(st); g.position.copy(at(i, 0)); g.rotation.y = ANG[i]; world.add(g); ramps.push({ idx: i, lat: 0, half: 2.6 }); }
   const coinM = new THREE.MeshStandardMaterial({ color: C('#f2c230'), emissive: C('#5a3e00'), metalness: 0.6, roughness: 0.3 }), shieldM = new THREE.MeshStandardMaterial({ color: C('#4fb3d9'), emissive: C('#0f4a63'), transparent: true, opacity: 0.9, roughness: 0.2 });
   const addPick = (type, i, lat) => {
-    let mesh;
+    lat *= LK; let mesh;
     if (type === 'hay') { mesh = new THREE.Mesh(MODELS.hay, vmatM); }
     else if (type === 'coin') { mesh = new THREE.Mesh(CY(0.45, 0.45, 0.1, 18), coinM); mesh.rotation.x = Math.PI / 2; }
     else mesh = new THREE.Mesh(MODELS.bucket, vmatM);
@@ -1459,10 +1470,10 @@ function updateProgress(r) {
 function placeOnGrid() {
   const order = [1, 2, 3, 0, 4, 5], speeds = AI_SPEED[difficulty]; let ai = 0;
   order.forEach((ri, slot) => {
-    const r = racers[ri], row = Math.floor(slot / 2), side = slot % 2 ? 3 : -3, i = N - 7 - row * 7, p = at(i, side);
+    const r = racers[ri], row = Math.floor(slot / 2), side = slot % 2 ? 4.5 : -4.5, i = N - 7 - row * 7, p = at(i, side);
     Object.assign(r, { x: p.x, z: p.z, y: 0, vy: 0, heading: ANG[i], speed: 0, idx: i, lap: 0, lat: side, elan: 0.2, turboT: 0, mudT: 0, stunT: 0, shieldT: 0, finished: false, finishTime: 0, stuckT: 0, coins: 0, rubber: 1, lane: side, baseLane: side, total: i, mood: 'calme', moodT: 0, irr: 0, cool: 6, capr: 0, streak: 0, strikeT: 9, lastStrike: -9, offGasT: 0, inMud: false });
     r.hits = 0;
-    if (!r.isPlayer) { r.k = kFor(r.paint.prof); r.maxBase = speeds[ai++]; r.baseLane = [-3.5, 3.5, -1, 1.5, 0][ai - 1]; } else { r.k = kFor(PROF.donkey, PROF.up); r.maxBase = r.k.base; }
+    if (!r.isPlayer) { r.k = kFor(r.paint.prof); r.maxBase = speeds[ai++]; r.baseLane = [-5.5, 5.5, -1.5, 2.5, 0][ai - 1]; } else { r.k = kFor(PROF.donkey, PROF.up); r.maxBase = r.k.base; }
   });
   for (const o of obstacles) resetObs(o);
   for (const p of pickups) { p.active = true; p.mesh.visible = true; }
@@ -1593,7 +1604,8 @@ function stepRacer(r, c, dt) {
   if (r.mood === 'effraye' && r.moodT > 0.5) c = { ...c, steer: clamp(c.steer + r.swerve * 0.9, -1, 1) };
   if (weather.grip < 1) c = { ...c, steer: c.steer * weather.grip };
   let max = base * (r.turboT > 0 ? 1.3 : 1) * (r.mudT > 0 ? r.k.mudK : 1) * r.rubber * moodK * (r.lap >= LAPS ? 1 + r.k.endu : 1);
-  const off = Math.abs(r.lat) > HALF + 0.5; if (off && r.y <= 0) max = Math.min(max, base * r.k.offK);
+  const off = Math.abs(r.lat) > HALF + CURB; if (off && r.y <= 0) max = Math.min(max, base * r.k.offK);
+  if (r.isPlayer && state === 'race') { r.offT = off && r.y <= 0 ? (r.offT || 0) + dt : 0; if (r.offT > 0.35 && clock - (r.offWarn || -9) > 4) { r.offWarn = clock; toast('Hors piste ! Revenez entre les bordures', true); } }
   let thr = c.throttle; const brk = c.brake; if (r.stunT > 0) thr = 0;
   if (r.turboT > 0 && r.mood !== 'tetu') { if (r.speed < max) r.speed += 18 * dt; } else if (thr && r.speed < max) r.speed += 9.5 * r.k.acc * (1 - 0.55 * Math.max(0, r.speed) / max) * dt;
   if (r.speed > max) r.speed = Math.max(max, r.speed - (r.mood === 'tetu' ? 22 : 10) * dt);
@@ -2109,5 +2121,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 })();
 </script>
-
 </body></html>
