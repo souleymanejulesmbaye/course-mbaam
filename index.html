@@ -411,7 +411,7 @@ const DEFIS = [
 ];
 const level = xp => Math.floor(Math.sqrt(xp / 120)) + 1, xpFor = l => 120 * (l - 1) * (l - 1);
 const PKEY = 'mbaam.profile';
-const DEF_PROFILE = () => ({ v: 1, name: 'Joueur', xp: 0, coins: store.get('mbaam.coins', 0), races: 0, wins: 0, podiums: 0, champWins: 0, best: {}, donkey: 'placide', owned: { donkeys: ['placide'], paints: ['senegal'] }, paint: 'senegal', shirt: '#1f8f3a', hat: 'paille', stickTip: '#e0b23a', up: { roues: 0, essieu: 0, stabilite: 0, maniabilite: 0, resistance: 0 }, defis: {}, tour: {}, settings: { steer: 'tilt', tiltSens: 22, tiltInv: false, diff: 'normal', q: store.get('mbaam.q', isTouch ? 'moyen' : 'haut'), autoGas: store.get('mbaam.auto', isTouch), subs: store.get('mbaam.subs', true), music: 0.8, sfx: 0.9 } });
+const DEF_PROFILE = () => ({ v: 1, name: 'Joueur', xp: 0, coins: store.get('mbaam.coins', 0), races: 0, wins: 0, podiums: 0, champWins: 0, best: {}, donkey: 'placide', owned: { donkeys: ['placide'], paints: ['senegal'] }, paint: 'senegal', shirt: '#1f8f3a', hat: 'paille', stickTip: '#e0b23a', up: { roues: 0, essieu: 0, stabilite: 0, maniabilite: 0, resistance: 0 }, defis: {}, tour: {}, settings: { autoSteer: true, steer: 'tilt', tiltSens: 22, tiltInv: false, diff: 'normal', q: store.get('mbaam.q', isTouch ? 'moyen' : 'haut'), autoGas: store.get('mbaam.auto', isTouch), subs: store.get('mbaam.subs', true), music: 0.8, sfx: 0.9 } });
 function loadProfile() { for (const k of [PKEY, PKEY + '.bak']) { const p = store.get(k, null); if (p && p.v === 1) { const d = DEF_PROFILE(); return Object.assign(d, p, { settings: Object.assign(d.settings, p.settings || {}), up: Object.assign(d.up, p.up || {}), owned: Object.assign(d.owned, p.owned || {}) }); } } return DEF_PROFILE(); }
 let PROF = loadProfile();
 function saveProfile() { store.set(PKEY, PROF); store.set(PKEY + '.bak', PROF); } // copie de secours
@@ -1712,10 +1712,17 @@ function pollPad() {
   const ax = gp.axes[0] || 0;
   return { steer: Math.abs(ax) > 0.15 ? ax : (btn(15).pressed ? 1 : 0) - (btn(14).pressed ? 1 : 0), gas: btn(7).value > 0.2 || btn(12).pressed, brake: btn(6).value > 0.2 || btn(13).pressed };
 }
+const autoSteerOn = () => PROF.settings.autoSteer !== false;
 function playerControl() {
   const pad = pollPad();
   const ts = tiltSteer();
-  const steer = pad && pad.steer ? pad.steer : ts !== null && !input.left && !input.right ? ts : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let steer = pad && pad.steer ? pad.steer : ts !== null && !input.left && !input.right ? ts : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // direction automatique : l'âne suit la piste et contourne les obstacles ; flèches, inclinaison ou manette ne servent qu'à changer de couloir
+  if (autoSteerOn() && state === 'race') {
+    const manual = input.left || input.right || (pad && pad.steer && Math.abs(pad.steer) > 0.3) || (ts !== null && Math.abs(ts) > 0.35);
+    if (manual) { player.baseLane = player.lane = clamp(player.lat, -HALF + 1.3, HALF - 1.3); }
+    else steer = aiControl(player, lastDt || 0.016).steer;
+  }
   player.steerIn = (player.steerIn || 0) + (steer - (player.steerIn || 0)) * (1 - Math.exp(-(lastDt || 0.016) * 7));
   while (strikeQueued > 0) { strikeQueued--; if (state === 'race') strike(player); }
   return { throttle: (input.gas || autoGas || (pad && pad.gas)) ? 1 : 0, brake: (input.brake || (pad && pad.brake)) ? 1 : 0, steer: player.steerIn };
@@ -2153,6 +2160,7 @@ const donkeySeg = () => { donkeyPortraits();
     <div class="dinfo"><b>${d.nom}</b><small>${d.name} · ${MOODLBL[sel]}</small><span class="stats">${Object.entries(d.st).map(([k, v]) => `<span>${STATLBL[k]}</span>${bars(v)}`).join('')}</span><p class="note">${esc(d.desc)}</p></div></div>
     ${pendingBuy && pendingBuy.kind === 'donkeys' ? confirmBox() : ''}
     <div class="dthumbs">${Object.entries(DONKEYS).map(([id, x]) => { const o = PROF.owned.donkeys.includes(id); return `<button class="${sel === id ? 'on' : ''}${o ? '' : ' buy'}" data-act="donkey" data-id="${id}" aria-label="${esc(x.nom + ', ' + x.name)}">${donkeyImg(id)}<span>${esc(x.nom)}</span><small>${o ? (PROF.donkey === id ? 'Attelé' : x.name) : x.price + ' ●'}</small></button>`; }).join('')}</div>`; };
+const autoSeg = () => `<label class="check"><input type="checkbox" data-set="autoSteer" ${PROF.settings.autoSteer !== false ? 'checked' : ''}> Direction automatique (l'âne suit la piste)</label>`;
 const tag = (t, cls = '') => `<span class="tag ${cls}">${t}</span>`;
 let selMoment = 'jour', selCity = 'mbour';
 const citySeg = () => `<div class="fieldlabel">Ville</div><div class="chips">${CITY_ORDER.filter(c => c !== 'lamlam').map(c => `<button class="${selCity === c ? 'on' : ''}" data-act="city" data-v="${c}">${CITY_LABEL[c]}</button>`).join('')}</div>`;
@@ -2182,13 +2190,13 @@ function render() {
     `;
   } else if (sc === 'quick') {
     const REC = id => PROF.best[id] ? tag('Record ' + fmt(PROF.best[id]), 'done') : '';
-    h = head('Course rapide') + `<div class="setup"><div>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${diffSeg()}${momentSeg()}<label class="check"><input type="checkbox" data-set="ghost" ${PROF.settings.ghost ? 'checked' : ''}> Contre mon fantôme${store.get('mbaam.ghost.' + selCirc, null) ? ' (' + fmt(store.get('mbaam.ghost.' + selCirc, null).t) + ')' : ''}</label></div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-quick">Lancer la course</button></div>`;
+    h = head('Course rapide') + `<div class="setup"><div>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${diffSeg()}${momentSeg()}${autoSeg()}<label class="check"><input type="checkbox" data-set="ghost" ${PROF.settings.ghost ? 'checked' : ''}> Contre mon fantôme${store.get('mbaam.ghost.' + selCirc, null) ? ' (' + fmt(store.get('mbaam.ghost.' + selCirc, null).t) + ')' : ''}</label></div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-quick">Lancer la course</button></div>`;
   } else if (sc === 'livraison') {
     const REC = () => '';
-    h = head('Livraison') + `<div class="setup"><div><p class="note" style="font-size:13px">Seul sur un tour, 4 clients à livrer : arrêtez-vous dans chaque cercle jaune. 50 pièces par colis.</p>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${momentSeg()}</div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-livraison">Charger la charrette</button></div>`;
+    h = head('Livraison') + `<div class="setup"><div><p class="note" style="font-size:13px">Seul sur un tour, 4 clients à livrer : arrêtez-vous dans chaque cercle jaune. 50 pièces par colis.</p>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${momentSeg()}${autoSeg()}</div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-livraison">Charger la charrette</button></div>`;
   } else if (sc === 'champ') {
     const list = circuitsOf(selCity);
-    h = head('Championnat') + `<div class="setup"><div>${citySeg()}<p class="note" style="font-size:13px">${list.length} courses : ${list.map(id => CIRCUITS[id].short || CIRCUITS[id].name).join(', ')}. Points 10-8-6-4-2-1, podium final payé 300, 200 et 100 pièces.</p>${PROF.champWins ? `<p class="best">Championnats gagnés : ${PROF.champWins}</p>` : ''}${diffSeg()}</div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-champ">Coupe de ${CITY_LABEL[selCity]}</button></div>`;
+    h = head('Championnat') + `<div class="setup"><div>${citySeg()}<p class="note" style="font-size:13px">${list.length} courses : ${list.map(id => CIRCUITS[id].short || CIRCUITS[id].name).join(', ')}. Points 10-8-6-4-2-1, podium final payé 300, 200 et 100 pièces.</p>${PROF.champWins ? `<p class="best">Championnats gagnés : ${PROF.champWins}</p>` : ''}${diffSeg()}${autoSeg()}</div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-champ">Coupe de ${CITY_LABEL[selCity]}</button></div>`;
   } else if (sc === 'tour') {
     const chapDone = c => circuitsOf(c).every(k => PROF.tour[k]);
     let open = true, html = '';
@@ -2199,9 +2207,9 @@ function render() {
       else html += `<div class="opt locked"><span class="top"><b>${CITY_LABEL[c]}</b>${tag('Verrouillé', 'lock')}</span>Se débloque quand le chapitre précédent est terminé.</div>`;
       if (open && !chapDone(c)) open = false;
     });
-    h = head('Tournée du Sénégal') + `<div class="setup"><div><div class="opts">${html}</div></div><div>${donkeySeg()}${diffSeg()}</div></div>`;
+    h = head('Tournée du Sénégal') + `<div class="setup"><div><div class="opts">${html}</div></div><div>${donkeySeg()}${diffSeg()}${autoSeg()}</div></div>`;
   } else if (sc === 'defis') {
-    h = head('Défis') + `<div class="setup"><div><div class="opts">${DEFIS.map(d => `<button class="opt sel" data-act="start-defi" data-id="${d.id}"><span class="top"><b>${d.name}</b>${PROF.defis[d.id] ? tag('Réussi', 'done') : tag('+' + d.reward + ' pièces', 'price')}</span><span class="desc">${d.desc}</span></button>`).join('')}</div></div><div>${donkeySeg()}${diffSeg()}</div></div>`;
+    h = head('Défis') + `<div class="setup"><div><div class="opts">${DEFIS.map(d => `<button class="opt sel" data-act="start-defi" data-id="${d.id}"><span class="top"><b>${d.name}</b>${PROF.defis[d.id] ? tag('Réussi', 'done') : tag('+' + d.reward + ' pièces', 'price')}</span><span class="desc">${d.desc}</span></button>`).join('')}</div></div><div>${donkeySeg()}${diffSeg()}${autoSeg()}</div></div>`;
   } else if (sc === 'garage') {
     const tabs = [['anes', 'Âne'], ['charrette', 'Charrette'], ['jockey', 'Jockey'], ['ameliorations', 'Améliorations']];
     h = head('Garage') + `<div class="profline"><span>Pièces disponibles</span><span class="coins">● ${PROF.coins}</span></div><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="${gTab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" role="tab" aria-selected="${gTab === k}">${l}</button>`).join('')}</div>${confirmBox()}`;
@@ -2223,6 +2231,7 @@ function render() {
     <label class="field">Musique (sabar)<input type="range" min="0" max="100" value="${Math.round(S2.music * 100)}" data-set="vmusic"></label>
     <label class="field">Effets et foule<input type="range" min="0" max="100" value="${Math.round(S2.sfx * 100)}" data-set="vsfx"></label>
     <div class="checks"><label class="check"><input type="checkbox" data-set="autoGas" ${S2.autoGas ? 'checked' : ''}> « Hue ! » automatique</label><label class="check"><input type="checkbox" data-set="subs" ${S2.subs ? 'checked' : ''}> Commentaire (sous-titres)</label></div>
+    ${autoSeg()}
     <div class="fieldlabel">Direction sur téléphone</div><div class="seg" style="grid-template-columns:1fr 1fr">${[['tilt', 'Incliner le téléphone'], ['buttons', 'Flèches à l\'écran']].map(([v, l]) => `<label><input type="radio" name="steer" value="${v}" data-set="steer" ${S2.steer === v ? 'checked' : ''}>${l}</label>`).join('')}</div>
     <label class="field">Sensibilité de l'inclinaison<input type="range" min="10" max="40" value="${50 - S2.tiltSens}" data-set="tiltSensR"></label>
     <label class="check"><input type="checkbox" data-set="tiltInv" ${S2.tiltInv ? 'checked' : ''}> Inverser l'inclinaison</label><p class="note" id="tiltDiag" style="margin:0">Capteur : …</p>
@@ -2297,7 +2306,7 @@ function frame(now) {
     if (countT <= 0.6 && lastCount !== 0) {
       lastCount = 0; center.textContent = 'Dem !'; center.classList.remove('pop'); void center.offsetWidth; center.classList.add('pop'); Snd.count(true); Snd.cheer(1, 0.7); showTip(false); $('#kbHint').hidden = isTouch;
       state = 'race'; Snd.music(2); say(field.length > 1 ? 'depart' : 'chrono'); calibrateTilt();
-      if (tiltWanted() && !tiltLive() && !tilt.warned) { tilt.warned = true; setTimeout(() => toast('Inclinaison indisponible ici : utilisez les flèches', true), 1200); } else if (tiltWanted() && tiltLive()) toast('Inclinez le téléphone pour tourner');
+      if (autoSteerOn()) toast('Direction automatique : les flèches servent à changer de couloir'); else if (tiltWanted() && !tiltLive() && !tilt.warned) { tilt.warned = true; setTimeout(() => toast('Inclinaison indisponible ici : utilisez les flèches', true), 1200); } else if (tiltWanted() && tiltLive()) toast('Inclinez le téléphone pour tourner');
       if (!autoGas && input.gas && gasPressedAt > clock - 1.0) { player.turboT = 1.0; player.speed = 14; toast('Départ parfait !'); Snd.whoosh(); }
     }
   }
