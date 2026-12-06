@@ -237,7 +237,7 @@ body.touchmode.autogas #tBrake{right:calc(122px + env(safe-area-inset-right,0px)
 @keyframes slidein{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
 .mood.nervW{background:rgba(168,40,28,.92);animation:blink .35s steps(2) infinite}.mood.nervW i,.mood.nerveux i,.mood.effraye i{background:#fff}
 .mood.nerveux,.mood.effraye{background:rgba(168,40,28,.92)}
-.cargo{display:inline-flex;gap:3px}.cargo i{width:10px;height:12px;border-radius:3px;background:#e2bf62}.cargo i.lost{background:rgba(255,255,255,.25)}
+.cargo{display:inline-flex;gap:3px}.cargo i{width:10px;height:12px;border-radius:3px;background:#e2bf62}.cargo i.lost{background:rgba(255,255,255,.25)}.cargo i.done{background:#4fd07a}
 body.tiltmode #tLeft,body.tiltmode #tRight{display:none!important}
 @media (prefers-reduced-motion:reduce){.center.pop,.mood.agace{animation:none}}
 </style>
@@ -1633,7 +1633,7 @@ function stepRacer(r, c, dt) {
   const prevLap = r.lap; updateProgress(r);
   const wl = WALLS[r.idx];
   if (Math.abs(r.lat) > wl) { const n = NR[r.idx], s = Math.sign(r.lat), push = Math.abs(r.lat) - wl; r.x -= n.x * s * push; r.z -= n.z * s * push; r.lat = s * wl; r.speed *= 0.97; r.heading += wrapA(ANG[r.idx] - r.heading) * 0.1; }
-  if (state === 'race' && Math.abs(r.speed) < 1.5 && !r.finished && r.mood !== 'tetu') { r.stuckT += dt; if (r.stuckT > (r.isPlayer ? 3 : 2)) respawn(r); } else r.stuckT = 0;
+  if (state === 'race' && Math.abs(r.speed) < 1.5 && !r.finished && r.mood !== 'tetu' && !(r.isPlayer && drops.some(d => !d.done && !d.missed && Math.hypot(r.x - d.x, r.z - d.z) < 30))) { r.stuckT += dt; if (r.stuckT > (r.isPlayer ? 3 : 2)) respawn(r); } else r.stuckT = 0;
   if (r.lap > prevLap && r.lap > LAPS && !r.finished && state !== 'menu') { r.finished = true; r.finishTime = raceTime; if (r.mood !== 'calme') calmDown(r); }
   items(r); crosserHits(r);
   const camD = Math.hypot(r.x - camera.position.x, r.z - camera.position.z);
@@ -1778,6 +1778,7 @@ function drawMap() {
   mg.beginPath(); P.forEach((p, i) => i ? mg.lineTo(X(p.x), Z(p.z)) : mg.moveTo(X(p.x), Z(p.z))); mg.closePath();
   mg.lineWidth = 16; mg.strokeStyle = 'rgba(40,25,15,.55)'; mg.stroke(); mg.lineWidth = 10; mg.strokeStyle = '#fbf6ec'; mg.stroke();
   mg.save(); mg.translate(X(P[0].x), Z(P[0].z)); mg.rotate(-ANG[0]); for (let k = 0; k < 4; k++) { mg.fillStyle = k % 2 ? '#2b1d12' : '#fbf6ec'; mg.fillRect(-8 + k * 4, -3, 4, 6); } mg.restore();
+  for (const d of drops) { mg.beginPath(); mg.arc(X(d.x), Z(d.z), 7, 0, TAU); mg.fillStyle = d.done ? '#3fbf63' : d.missed ? '#d2382c' : '#ffd23f'; mg.fill(); mg.lineWidth = 2; mg.strokeStyle = '#2b1d12'; mg.stroke(); }
   for (const r of field.slice().reverse()) { mg.beginPath(); mg.arc(X(r.x), Z(r.z), r.isPlayer ? 10 : 8, 0, TAU); mg.fillStyle = r.paint.c; mg.fill(); mg.lineWidth = 3; mg.strokeStyle = r.isPlayer ? '#ffd23f' : '#fbf6ec'; mg.stroke(); }
 }
 const MOODTXT = { calme: 'Calme', serein: 'Serein', motive: 'Motivé !', agace: 'S\'agace !', tetu: 'Têtu !', nervW: 'S\'énerve !', nerveux: 'Nerveux !', effraye: 'Effrayé !' };
@@ -1790,8 +1791,9 @@ function updateHUD(dt) {
   const key = rk.map(r => r.id).join('');
   if (key !== rankKey) { rankKey = key; hRank.innerHTML = rk.map((r, i) => `<li class="${r.isPlayer ? 'me' : ''}"><span>${i + 1}</span><span class="ic" style="--c:${r.paint.c}">${ICON}</span><span>${r.paint.short}</span></li>`).join(''); }
   const tt = raceTime, mm = Math.floor(tt / 60), ss = tt - mm * 60; hTime.textContent = String(mm).padStart(2, '0') + ':' + (ss < 10 ? '0' : '') + ss.toFixed(2);
-  hLap.textContent = 'Tour : ' + clamp(player.lap, 1, LAPS) + '/' + LAPS;
-  if (state === 'race' && player.lap === LAPS && lastLapShown !== LAPS) { lastLapShown = LAPS; toast('Dernier tour !'); say('dernier'); Snd.music(3); Snd.cheer(1.2, 0.8); }
+  if (RACE.mode === 'livraison') { const nd = nextDrop(); hLap.textContent = 'Livrés : ' + cargoList.filter(c => c.done).length + '/' + drops.length + (nd ? ' · client à ' + Math.round(((nd.idx - player.idx + N) % N) * SEG) + ' m' : ' · retour à l\'arrivée'); }
+  else hLap.textContent = 'Tour : ' + clamp(player.lap, 1, LAPS) + '/' + LAPS;
+  if (state === 'race' && LAPS > 1 && player.lap === LAPS && lastLapShown !== LAPS) { lastLapShown = LAPS; toast('Dernier tour !'); say('dernier'); Snd.music(3); Snd.cheer(1.2, 0.8); }
   hCoins.textContent = '● ' + player.coins;
   hElan.querySelector('span').style.setProperty('--f', player.turboT > 0 ? (player.turboT / 1.6).toFixed(2) : player.elan.toFixed(2));
   hElan.classList.toggle('live', player.turboT > 0);
@@ -1865,7 +1867,7 @@ canvas.addEventListener('pointerdown', skipIntro); document.getElementById('intr
 function loadCircuit(id, then) {
   if (id === curCircuit) { then && then(); return; }
   const ld = $('#loading'); ld.textContent = 'Construction : ' + CIRCUITS[id].name + '…'; ld.hidden = false;
-  setTimeout(() => { buildCity(id); mapT = mapTransform(); setField(false); placeOnGrid(); applyQuality(); ld.hidden = true; then && then(); }, 40);
+  clearDeliveries(); setTimeout(() => { buildCity(id); mapT = mapTransform(); setField(false); placeOnGrid(); applyQuality(); ld.hidden = true; then && then(); }, 40);
 }
 function startRace(conf) {
   if (conf) RACE = conf;
@@ -1875,7 +1877,7 @@ function startRace(conf) {
   loadCircuit(RACE.circuit, () => {
     setField(!!RACE.solo); placeOnGrid();
     raceTime = 0; rankKey = ''; countT = 3.6; lastCount = 99; finishT = 0; lastPlace = 4; lastLapShown = 0; strikeQueued = 0; camReady = false; hits = 0; goodHits = 0; lastMood = ''; subT = 0; subEl.classList.remove('show');
-    applyMoment(RACE.moment || 'jour'); loadCargo(RACE.mode === 'livraison' ? 4 : 0); ghostRec = []; ghostAcc = 0; setupGhost();
+    applyMoment(RACE.moment || 'jour'); loadCargo(RACE.mode === 'livraison' ? 4 : 0); setupDeliveries(); ghostRec = []; ghostAcc = 0; setupGhost();
     $('#hCargo').hidden = RACE.mode !== 'livraison';
     show(null); showRaceUI(true); Snd.music(2); Snd.tense(0);
     if (field.length > 1 && RACE.mode !== 'defi') { state = 'intro'; introT = 0; introI = -1; $('#hud').hidden = true; $('#touch').hidden = true; $('#kbHint').hidden = true; }
@@ -1884,7 +1886,7 @@ function startRace(conf) {
 }
 function pause() { if (state !== 'race' && state !== 'countdown') return; state0 = state; state = 'paused'; show('pause'); Snd.music(0); }
 function resume() { calibrateTilt(); state = state0; show(null); Snd.music(state === 'race' ? (player.lap === LAPS ? 3 : 2) : 1); }
-function toMenu(screen) { applyMoment('jour'); loadCargo(0); if (ghostRig) ghostRig.root.visible = false; $('#introCard').hidden = true; state = 'menu'; menuScreen = screen || 'home'; pendingBuy = null; render(); show('menu'); showRaceUI(false); showTip(false); subEl.classList.remove('show'); center.textContent = ''; setField(false); LAPS = 3; placeOnGrid(); Snd.music(1); Snd.tense(0); }
+function toMenu(screen) { applyMoment('jour'); loadCargo(0); clearDeliveries(); if (ghostRig) ghostRig.root.visible = false; $('#introCard').hidden = true; state = 'menu'; menuScreen = screen || 'home'; pendingBuy = null; render(); show('menu'); showRaceUI(false); showTip(false); subEl.classList.remove('show'); center.textContent = ''; setField(false); LAPS = 3; placeOnGrid(); Snd.music(1); Snd.tense(0); }
 const line = (a, b, cls = '') => `<div class="line ${cls}"><span>${a}</span><b>${b}</b></div>`;
 function defiOk(d) { if (d.id === 'fantome') return !!ghostData && player.finishTime < ghostData.t; if (d.id === 'propre') return player.hits === 0; if (d.id === 'recolte') return player.coins >= 15; if (d.id === 'chrono') return player.finishTime <= d.target; if (d.id === 'rythme') return hits >= 20 && goodHits / hits >= 0.75; return false; }
 const cargoList = [];
@@ -1904,10 +1906,47 @@ function dropCargo(r, chance) {
 }
 function updateCargo(dt) {
   for (const c of cargoList) { if (!c.lost || !c.vel) continue; c.t += dt; if (c.mesh.position.y > 0.05) { c.vel.y -= 18 * dt; c.mesh.position.addScaledVector(c.vel, dt); c.mesh.rotation.x += dt * 5; } else { c.mesh.position.y = 0.05; c.vel.set(0, 0, 0); } }
-  const hc = $('#hCargo'); if (hc) hc.innerHTML = cargoList.map(c => `<i class="${c.lost ? 'lost' : ''}"></i>`).join('');
+  const hc = $('#hCargo'); if (hc) hc.innerHTML = cargoList.map(c => `<i class="${c.done ? 'done' : c.lost ? 'lost' : ''}"></i>`).join('');
 }
 // en livraison, un virage pris trop vite peut aussi faire glisser un colis
 function cargoTurns(dt) { if (RACE.mode === 'livraison' && Math.abs(player.steerVis) > 0.7 && player.speed > 19 && Math.random() < dt * 0.25) dropCargo(player, 1); }
+/* ===== Livraison : un parcours avec des clients à livrer ===== */
+const CLIENTS = ['la boutique de Fatou', 'l\'étal d\'Awa', 'la case de Moussa', 'l\'atelier d\'Ibou'];
+let drops = [], dropGroup = null;
+function clearDeliveries() { if (dropGroup && dropGroup.parent) dropGroup.parent.remove(dropGroup); dropGroup = null; drops = []; }
+function setupDeliveries() {
+  clearDeliveries(); if (RACE.mode !== 'livraison') return;
+  dropGroup = new THREE.Group(); world.add(dropGroup);
+  const busy = i => Math.abs(i - RAMP) < 12 || obstacles.some(o => Math.abs(o.idx - i) < 8) || muds.some(m => Math.abs(m.idx - i) < 8);
+  [0.2, 0.4, 0.6, 0.8].forEach((f, k) => {
+    let i = Math.round(f * N); for (let t = 0; t < 40 && busy(i); t++) i += 3; i %= N;
+    const side = k % 2 ? 1 : -1, lat = side * (HALF - 4.5), c = at(i, lat);
+    const mat = col => new THREE.MeshBasicMaterial({ color: C(col), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.0, 4.7, 40), mat('#ffd23f')); ring.rotation.x = -Math.PI / 2; ring.position.set(c.x, 0.1, c.z); dropGroup.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.0, 40), mat('#ffd23f')); disc.material.opacity = 0.22; disc.rotation.x = -Math.PI / 2; disc.position.set(c.x, 0.09, c.z); dropGroup.add(disc);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), new THREE.MeshLambertMaterial({ color: C('#ffd23f'), emissive: C('#7a5a00') })); arrow.rotation.x = Math.PI; arrow.position.set(c.x, 4.5, c.z); dropGroup.add(arrow);
+    const cp = at(i, side * (HALF + CURB + 1.6)), client = new THREE.Mesh(MODELS.vendor, vmat); client.position.copy(cp); client.rotation.y = ANG[i] - side * Math.PI / 2; client.castShadow = true; dropGroup.add(client);
+    drops.push({ idx: i, x: c.x, z: c.z, name: CLIENTS[k], ring, disc, arrow, client: cp, done: false, missed: false, hold: 0, warned: false });
+  });
+}
+const nextDrop = () => drops.find(d => !d.done && !d.missed);
+function markDrop(d, col) { d.ring.material.color = C(col); d.disc.material.color = C(col); d.arrow.visible = false; }
+function deliver(d) {
+  d.done = true; markDrop(d, '#3fbf63');
+  const c = cargoList.find(x => !x.lost);
+  if (!c) { toast('Plus de colis pour ' + d.name + '…', true); return; }
+  c.lost = true; c.done = true; const wp = new V3(); c.mesh.getWorldPosition(wp); player.parts.rig.remove(c.mesh); c.mesh.position.copy(wp); world.add(c.mesh);
+  c.vel = new V3((d.client.x - wp.x) * 1.8, 5, (d.client.z - wp.z) * 1.8); c.t = 0;
+  toast('Colis livré à ' + d.name + ' ! (' + cargoList.filter(x => x.done).length + '/' + drops.length + ')'); Snd.coin(); Snd.cheer(0.6, 0.6);
+}
+function updateDeliveries(dt) {
+  for (const d of drops) if (d.arrow.visible) { d.arrow.position.y = 4.5 + Math.sin(clock * 3) * 0.5; d.arrow.rotation.y = clock * 2; }
+  const d = nextDrop(); if (!d || state !== 'race') return;
+  const r = player, ahead = (d.idx - r.idx + N) % N;
+  if (!d.warned && ahead < 70 / SEG) { d.warned = true; toast('Client en vue : ' + d.name + '. Arrêtez-vous dans le cercle !'); }
+  if (Math.hypot(r.x - d.x, r.z - d.z) < 4.4 && Math.abs(r.speed) < 5) { d.hold += dt; if (d.hold > 0.5) deliver(d); } else d.hold = 0;
+  if (ahead > N / 2 && N - ahead > 14 / SEG) { d.missed = true; markDrop(d, '#d2382c'); toast('Client manqué : ' + d.name + ' (il fallait s\'arrêter dans le cercle)', true); Snd.thud(); }
+}
 function finishRace() {
   state = 'results'; Snd.music(1); Snd.tense(0); subEl.classList.remove('show');
   const rk = ranking(), place = rk.indexOf(player) + 1, extra = [];
@@ -1926,15 +1965,15 @@ function finishRace() {
     if (CHAMP.i >= CHAMP.list.length - 1) { const pp = order.indexOf(player) + 1, rew = [300, 200, 100][pp - 1] || 0; if (pp === 1) PROF.champWins++; extra.push(line('Championnat terminé : ' + (pp === 1 ? '1er' : pp + 'e'), rew ? '+' + rew + ' pièces' : '–', pp <= 3 ? 'ok' : '')); coins += rew; }
     else extra.push(line('Course ' + (CHAMP.i + 1) + ' sur ' + CHAMP.list.length, 'Classement provisoire'));
   }
-  if (RACE.mode === 'livraison') { const kept = cargoList.filter(c => !c.lost).length; extra.push(line('Colis livrés', kept + ' sur ' + cargoList.length, kept === cargoList.length ? 'ok' : kept ? '' : 'ko')); coins += kept * 50; if (kept) extra.push(line('Prime de livraison', '+' + kept * 50 + ' pièces', 'ok')); }
+  if (RACE.mode === 'livraison') { const kept = cargoList.filter(c => c.done).length, miss = drops.filter(d => d.missed).length; extra.push(line('Colis livrés', kept + ' sur ' + drops.length, kept === drops.length ? 'ok' : kept ? '' : 'ko')); if (miss) extra.push(line('Clients manqués', String(miss), 'ko')); coins += kept * 50; if (kept) extra.push(line('Prime de livraison', '+' + kept * 50 + ' pièces', 'ok')); }
   if (RACE.ghost && ghostData) { const beat = player.finishTime < ghostData.t; extra.push(line('Contre votre fantôme (' + fmt(ghostData.t) + ')', beat ? 'Battu !' : 'Encore raté', beat ? 'ok' : 'ko')); }
   saveGhost();
   PROF.coins += coins; const lv0 = level(PROF.xp); PROF.xp += xp; const lv1 = level(PROF.xp);
   extra.push(line('Expérience', '+' + xp + (lv1 > lv0 ? ' · niveau ' + lv1 + ' !' : ''), lv1 > lv0 ? 'ok' : ''));
   saveProfile();
   $('#resBody').innerHTML = rk.map((r, i) => { const t = r.finished ? fmt(r.finishTime) : '≈ ' + fmt(raceTime + ((LAPS + 1) * N - r.total) * SEG / Math.max(15, r.maxBase * 0.92)); return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ord(i + 1)}</td><td><span class="sw" style="background:${r.paint.c}"></span>${r.paint.label}</td><td>${t}</td></tr>`; }).join('');
-  $('#resTitle').textContent = RACE.solo ? 'Chrono : ' + fmt(player.finishTime) : place === 1 ? 'Sama mbaam, sama victoire !' : place <= 3 ? 'Sur le podium !' : 'Course terminée';
-  $('#resEyebrow').textContent = CITY_LABEL[CIRCUITS[RACE.circuit].city] + ' · ' + CIRCUITS[RACE.circuit].short + ' · ' + ({ easy: 'Facile', normal: 'Normal', hard: 'Difficile' })[difficulty] + ' · ' + ({ quick: 'Course rapide', champ: 'Championnat', tour: 'Tournée', defi: 'Défi' })[RACE.mode];
+  $('#resTitle').textContent = RACE.mode === 'livraison' ? (cargoList.filter(c => c.done).length === drops.length ? 'Toutes les livraisons sont faites !' : 'Tournée de livraison terminée') : RACE.solo ? 'Chrono : ' + fmt(player.finishTime) : place === 1 ? 'Sama mbaam, sama victoire !' : place <= 3 ? 'Sur le podium !' : 'Course terminée';
+  $('#resEyebrow').textContent = CITY_LABEL[CIRCUITS[RACE.circuit].city] + ' · ' + CIRCUITS[RACE.circuit].short + ' · ' + ({ easy: 'Facile', normal: 'Normal', hard: 'Difficile' })[difficulty] + ' · ' + ({ quick: 'Course rapide', champ: 'Championnat', tour: 'Tournée', defi: 'Défi', livraison: 'Livraison' })[RACE.mode];
   $('#resCoins').textContent = '+' + coins; $('#resDetail').textContent = player.coins + ' ramassées × 5 + ' + bonus + ' de classement' + (coins > player.coins * 5 + bonus ? ' + récompenses' : '');
   $('#resRhythm').textContent = hits ? Math.round(goodHits / hits * 100) + ' %' : '–'; $('#resRhythmDetail').textContent = hits ? goodHits + ' justes sur ' + hits + ' coups' : 'Aucun coup de bâton cette fois';
   $('#resExtra').innerHTML = extra.join('') + champTable;
@@ -1957,6 +1996,7 @@ const bars = n => `<span class="bar">${[1, 2, 3, 4, 5].map(i => `<i class="${i <
 const head = (t, back = 'home') => `<div class="mhead"><button class="back" data-act="go" data-to="${back}" aria-label="Retour">‹</button><h2>${t}</h2></div>`;
 function profLine() { const lv = level(PROF.xp), a = xpFor(lv), b = xpFor(lv + 1); return `<div class="profline"><div><b>${esc(PROF.name)}</b> · niveau ${lv}<div class="xpbar"><i style="width:${Math.round((PROF.xp - a) / (b - a) * 100)}%"></i></div></div><span class="coins">● ${PROF.coins}</span></div>`; }
 const diffSeg = () => `<div class="fieldlabel">Difficulté</div><div class="seg">${[['easy', 'Facile'], ['normal', 'Normal'], ['hard', 'Difficile']].map(([v, l]) => `<label><input type="radio" name="diff" value="${v}" data-set="diff" ${PROF.settings.diff === v ? 'checked' : ''}>${l}</label>`).join('')}</div>`;
+const donkeySeg = () => `<div class="fieldlabel">Votre âne</div><div class="chips">${Object.entries(DONKEYS).map(([id, d]) => { const own = PROF.owned.donkeys.includes(id); return `<button class="${PROF.donkey === id ? 'on' : ''}" data-act="donkey" data-id="${id}"${own ? '' : ' style="opacity:.75"'}>${d.nom} · ${d.name}${own ? '' : ' · ' + d.price + ' ●'}</button>`; }).join('')}</div>${pendingBuy && pendingBuy.kind === 'donkeys' ? confirmBox() : ''}<p class="note" style="margin:0">${esc(DONKEYS[PROF.donkey].desc)} Les ânes à prix s'achètent avec les pièces gagnées en course.</p>`;
 const tag = (t, cls = '') => `<span class="tag ${cls}">${t}</span>`;
 let selMoment = 'jour', selCity = 'mbour';
 const citySeg = () => `<div class="fieldlabel">Ville</div><div class="chips">${CITY_ORDER.filter(c => c !== 'lamlam').map(c => `<button class="${selCity === c ? 'on' : ''}" data-act="city" data-v="${c}">${CITY_LABEL[c]}</button>`).join('')}</div>`;
@@ -1976,7 +2016,7 @@ function render() {
     <div class="modes">
       <button class="mode main" data-act="go" data-to="quick"><b>Course rapide</b><small>5 villes, 11 circuits, 3 tours contre 5 charrettes</small></button>
       <button class="mode" data-act="go" data-to="champ"><b>Championnat</b><small>3 courses, points cumulés</small></button>
-      <button class="mode" data-act="go" data-to="livraison"><b>Livraison</b><small>Livrer 4 colis sans les perdre</small></button>
+      <button class="mode" data-act="go" data-to="livraison"><b>Livraison</b><small>Parcours : 4 clients à livrer</small></button>
       <button class="mode" data-act="go" data-to="tour"><b>Tournée</b><small>${nt}/${Object.keys(CIRCUITS).length} étapes</small></button>
       <button class="mode" data-act="go" data-to="defis"><b>Défis</b><small>${nd}/${DEFIS.length} réussis</small></button>
       <button class="mode" data-act="go" data-to="garage"><b>Garage</b><small>Âne, charrette, jockey</small></button>
@@ -1985,12 +2025,12 @@ function render() {
     </div>
     <p class="note">Décors fictifs inspirés des villes, à faire relire par des habitants. Sabar synthétisé, commentaire en sous-titres et cris « Hue ! / Ho ! » provisoires, en attendant musiciens, voix wolof et mots validés par des locuteurs natifs.</p>`;
   } else if (sc === 'quick') {
-    h = head('Course rapide') + citySeg() + `<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${PROF.best[id] ? tag('Record ' + fmt(PROF.best[id]), 'done') : ''}</span>${c.desc}</button>`).join('')}</div>${diffSeg()}${momentSeg()}<label class="check"><input type="checkbox" data-set="ghost" ${PROF.settings.ghost ? 'checked' : ''}> Courir contre mon fantôme${store.get('mbaam.ghost.' + selCirc, null) ? ' (' + fmt(store.get('mbaam.ghost.' + selCirc, null).t) + ')' : ' (aucun enregistré)'}</label><button class="btn" data-act="start-quick">Lancer la course</button>`;
+    h = head('Course rapide') + citySeg() + `<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${PROF.best[id] ? tag('Record ' + fmt(PROF.best[id]), 'done') : ''}</span>${c.desc}</button>`).join('')}</div>${donkeySeg()}${diffSeg()}${momentSeg()}<label class="check"><input type="checkbox" data-set="ghost" ${PROF.settings.ghost ? 'checked' : ''}> Courir contre mon fantôme${store.get('mbaam.ghost.' + selCirc, null) ? ' (' + fmt(store.get('mbaam.ghost.' + selCirc, null).t) + ')' : ' (aucun enregistré)'}</label><button class="btn" data-act="start-quick">Lancer la course</button>`;
   } else if (sc === 'livraison') {
-    h = head('Livraison') + `<p class="note" style="font-size:14px">Quatre colis (sacs de riz, bidons) sur la charrette, deux tours. Les sauts, les chocs, les frayeurs et les virages pris trop vite peuvent en faire tomber. Chaque colis livré rapporte 50 pièces.</p>` + citySeg() + `<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b></span>${c.desc}</button>`).join('')}</div>${momentSeg()}${diffSeg()}<button class="btn" data-act="start-livraison">Charger la charrette</button>`;
+    h = head('Livraison') + `<p class="note" style="font-size:14px">Pas de course : vous êtes seul sur un tour du circuit avec quatre colis. Chaque client attend au bord de la route, dans un cercle jaune : ralentissez et arrêtez-vous dedans pour lui déposer son colis. Un client dépassé sans s'arrêter est manqué, et un colis tombé (saut, choc, virage trop rapide) est perdu. 50 pièces par colis livré.</p>` + citySeg() + `<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b></span>${c.desc}</button>`).join('')}</div>${donkeySeg()}${momentSeg()}<button class="btn" data-act="start-livraison">Charger la charrette</button>`;
   } else if (sc === 'champ') {
     const list = circuitsOf(selCity);
-    h = head('Championnat') + citySeg() + `<p class="note" style="font-size:14px">Coupe de ${CITY_LABEL[selCity]} : ${list.length} courses à la suite. Points : 10, 8, 6, 4, 2, 1. Podium final récompensé : 300, 200 et 100 pièces.</p><div class="opts">${list.map((id, i) => `<div class="opt" style="cursor:default"><b>${i + 1}. ${CIRCUITS[id].name}</b>${CIRCUITS[id].desc}</div>`).join('')}</div>${PROF.champWins ? `<p class="best">Championnats gagnés : ${PROF.champWins}</p>` : ''}${diffSeg()}<button class="btn" data-act="start-champ">Commencer la coupe de ${CITY_LABEL[selCity]}</button>`;
+    h = head('Championnat') + citySeg() + `<p class="note" style="font-size:14px">Coupe de ${CITY_LABEL[selCity]} : ${list.length} courses à la suite. Points : 10, 8, 6, 4, 2, 1. Podium final récompensé : 300, 200 et 100 pièces.</p><div class="opts">${list.map((id, i) => `<div class="opt" style="cursor:default"><b>${i + 1}. ${CIRCUITS[id].name}</b>${CIRCUITS[id].desc}</div>`).join('')}</div>${PROF.champWins ? `<p class="best">Championnats gagnés : ${PROF.champWins}</p>` : ''}${donkeySeg()}${diffSeg()}<button class="btn" data-act="start-champ">Commencer la coupe de ${CITY_LABEL[selCity]}</button>`;
   } else if (sc === 'tour') {
     const chapDone = c => circuitsOf(c).every(k => PROF.tour[k]);
     let open = true, html = '';
@@ -2001,9 +2041,9 @@ function render() {
       else html += `<div class="opt locked"><span class="top"><b>${CITY_LABEL[c]}</b>${tag('Verrouillé', 'lock')}</span>Se débloque quand le chapitre précédent est terminé.</div>`;
       if (open && !chapDone(c)) open = false;
     });
-    h = head('Tournée du Sénégal') + `<div class="opts">${html}</div>${diffSeg()}<p class="note">Toutes les villes restent jouables en course rapide pour les tests.</p>`;
+    h = head('Tournée du Sénégal') + `<div class="opts">${html}</div>${donkeySeg()}${diffSeg()}<p class="note">Toutes les villes restent jouables en course rapide pour les tests.</p>`;
   } else if (sc === 'defis') {
-    h = head('Défis') + `<div class="opts">${DEFIS.map(d => `<button class="opt" data-act="start-defi" data-id="${d.id}"><span class="top"><b>${d.name}</b>${PROF.defis[d.id] ? tag('Réussi', 'done') : tag('+' + d.reward + ' pièces', 'price')}</span>${d.desc}</button>`).join('')}</div>${diffSeg()}`;
+    h = head('Défis') + `<div class="opts">${DEFIS.map(d => `<button class="opt" data-act="start-defi" data-id="${d.id}"><span class="top"><b>${d.name}</b>${PROF.defis[d.id] ? tag('Réussi', 'done') : tag('+' + d.reward + ' pièces', 'price')}</span>${d.desc}</button>`).join('')}</div>${donkeySeg()}${diffSeg()}`;
   } else if (sc === 'garage') {
     const tabs = [['anes', 'Âne'], ['charrette', 'Charrette'], ['jockey', 'Jockey'], ['ameliorations', 'Améliorations']];
     h = head('Garage') + `<div class="profline"><span>Pièces disponibles</span><span class="coins">● ${PROF.coins}</span></div><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="${gTab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" role="tab" aria-selected="${gTab === k}">${l}</button>`).join('')}</div>${confirmBox()}`;
@@ -2042,7 +2082,7 @@ mInner.addEventListener('click', e => {
     case 'go': menuScreen = d.to; pendingBuy = null; resetAsk = false; if (curCircuit) { selCirc = curCircuit; selCity = CIRCUITS[curCircuit].city; } render(); mInner.scrollIntoView && $('#menu').scrollTo(0, 0); break;
     case 'circ': selCirc = d.id; render(); loadCircuit(d.id); break;
     case 'start-quick': startRace({ mode: 'quick', circuit: selCirc, laps: 3, moment: selMoment, ghost: !!PROF.settings.ghost }); break;
-    case 'start-livraison': startRace({ mode: 'livraison', circuit: selCirc, laps: 2, moment: selMoment }); break;
+    case 'start-livraison': startRace({ mode: 'livraison', circuit: selCirc, laps: 1, solo: true, moment: selMoment }); break;
     case 'moment': selMoment = d.v; render(); break;
     case 'start-champ': { const list = circuitsOf(selCity); CHAMP = { list, i: 0, pts: [0, 0, 0, 0, 0, 0] }; startRace({ mode: 'champ', circuit: list[0], laps: 3 }); break; }
     case 'city': selCity = d.v; selCirc = circuitsOf(selCity)[0]; render(); if (menuScreen !== 'champ') loadCircuit(selCirc); break;
@@ -2119,7 +2159,7 @@ function frame(now) {
   updateWorld(dt);
   for (const r of racers) animateRacer(r, dt);
   fans.update(clock, state !== 'menu');
-  updateDust(dt); updateBursts(dt); updateCargo(dt); updateGhost(); updateWeather(dt);
+  updateDust(dt); updateBursts(dt); updateCargo(dt); updateDeliveries(dt); updateGhost(); updateWeather(dt);
   updateCamera(dt);
   updateSun();
   if (state !== 'menu') { updateHUD(dt); updateTiltUI(); }
