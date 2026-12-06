@@ -1549,11 +1549,22 @@ function updateMood(r, dt, gasOn) {
   }
 }
 /* ===== Direction par inclinaison du téléphone (façon Temple Run) ===== */
-const tilt = { ok: false, raw: 0, zero: null, last: 0, warned: false };
-function tiltAngle(e) { const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); if (a === 90) return e.beta; if (a === -90 || a === 270) return -e.beta; return e.gamma; }
-window.addEventListener('deviceorientation', e => { if (e.gamma == null && e.beta == null) return; tilt.ok = true; tilt.last = performance.now(); tilt.raw = tiltAngle(e) || 0; tilt.f = tilt.f === undefined ? tilt.raw : tilt.f + (tilt.raw - tilt.f) * 0.3; });
+const tilt = { ok: false, raw: 0, zero: null, last: 0, warned: false, src: '' };
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const scrAngle = () => (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+function tiltAngle(e) { const a = scrAngle(); if (a === 90) return e.beta; if (a === -90 || a === 270) return -e.beta; return e.gamma; }
+function feedTilt(v, src) { tilt.ok = true; tilt.last = performance.now(); tilt.src = src; tilt.raw = v; tilt.f = tilt.f === undefined ? v : tilt.f + (v - tilt.f) * 0.3; }
+// iPhone : angle d'orientation du téléphone
+window.addEventListener('deviceorientation', e => { if (e.gamma == null && e.beta == null) return; if (tilt.src === 'gravité' && performance.now() - tilt.last < 500) return; feedTilt(tiltAngle(e) || 0, 'orientation'); });
+// Android : inclinaison calculée à partir de la gravité (accéléromètre), stable même téléphone tenu à l'horizontale
+window.addEventListener('devicemotion', e => {
+  if (IS_IOS) return; const g = e.accelerationIncludingGravity; if (!g || g.x == null || g.y == null) return;
+  const n = Math.hypot(g.x, g.y, g.z || 0); if (n < 3) return;
+  const a = scrAngle() * Math.PI / 180, sx = g.x * Math.cos(a) - g.y * Math.sin(a); // axe horizontal de l'écran
+  feedTilt(Math.asin(clamp(-sx / n, -1, 1)) * 180 / Math.PI, 'gravité');
+});
 const tiltWanted = () => isTouch && PROF.settings.steer === 'tilt';
-const tiltLive = () => tilt.ok && performance.now() - tilt.last < 1500;
+const tiltLive = () => tilt.ok && performance.now() - tilt.last < 8000;
 function askTilt() { // à appeler pendant un toucher (iPhone demande l'autorisation)
   if (!tiltWanted()) return;
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) {}
@@ -2067,7 +2078,7 @@ function render() {
     <div class="checks"><label class="check"><input type="checkbox" data-set="autoGas" ${S2.autoGas ? 'checked' : ''}> « Hue ! » automatique</label><label class="check"><input type="checkbox" data-set="subs" ${S2.subs ? 'checked' : ''}> Commentaire (sous-titres)</label></div>
     <div class="fieldlabel">Direction sur téléphone</div><div class="seg" style="grid-template-columns:1fr 1fr">${[['tilt', 'Incliner le téléphone'], ['buttons', 'Flèches à l\'écran']].map(([v, l]) => `<label><input type="radio" name="steer" value="${v}" data-set="steer" ${S2.steer === v ? 'checked' : ''}>${l}</label>`).join('')}</div>
     <label class="field">Sensibilité de l'inclinaison<input type="range" min="10" max="40" value="${50 - S2.tiltSens}" data-set="tiltSensR"></label>
-    <label class="check"><input type="checkbox" data-set="tiltInv" ${S2.tiltInv ? 'checked' : ''}> Inverser l'inclinaison</label>
+    <label class="check"><input type="checkbox" data-set="tiltInv" ${S2.tiltInv ? 'checked' : ''}> Inverser l'inclinaison</label><p class="note" id="tiltDiag" style="margin:0">Capteur : …</p>
     <p class="note">L'inclinaison fonctionne quand le jeu est ouvert depuis son propre site (https). Dans l'aperçu Claude, le téléphone ne transmet pas ses mouvements : les flèches prennent le relais automatiquement.</p>
     <label class="field">Langue<select data-set="lang"><option>Français</option><option disabled>Wolof (bientôt)</option></select></label>
     <dl class="keys"><dt>Bâton</dt><dd><kbd>Espace</kbd> ou bouton Bâton : frappez le bois de la charrette au rythme du sabar pour remplir l'élan. Jauge pleine = grand élan.</dd><dt>Humeur</dt><dd>Si l'âne s'agace (oreilles couchées, alerte rouge), dites « Ho ! » un instant ou donnez un coup bien en rythme.</dd><dt>Conduite</dt><dd><kbd>↑</kbd>/<kbd>Z</kbd> « Hue ! », <kbd>↓</kbd>/<kbd>S</kbd> « Ho ! », <kbd>←</kbd><kbd>→</kbd>/<kbd>Q</kbd><kbd>D</kbd> diriger, <kbd>Échap</kbd> pause</dd><dt>Téléphone</dt><dd>Inclinez le téléphone pour tourner (calibré au départ), ou choisissez les flèches dans les paramètres</dd><dt>Manette</dt><dd>Stick gauche diriger, gâchette droite « Hue ! », gâchette gauche « Ho ! », bouton A bâton, Start pause</dd></dl>`;
@@ -2163,6 +2174,7 @@ function frame(now) {
   updateCamera(dt);
   updateSun();
   if (state !== 'menu') { updateHUD(dt); updateTiltUI(); }
+  else if (menuScreen === 'settings') { const td = document.getElementById('tiltDiag'); if (td) td.textContent = tilt.ok ? 'Capteur : ' + tilt.src + ' · inclinaison ' + Math.round(tilt.f || 0) + '°' + (performance.now() - tilt.last > 1500 ? ' (en attente de mouvement)' : '') : 'Capteur : aucun signal pour l\'instant. Ouvrez le jeu depuis son site (https), pas dans un aperçu, et bougez le téléphone.'; }
   renderer.render(scene, camera);
   if (fpsChecked < 3 && state === 'race') {
     fpsAcc += dt; fpsN++;
