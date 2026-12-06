@@ -163,6 +163,12 @@ body.touchmode.autogas #tBrake{right:calc(122px + env(safe-area-inset-right,0px)
   .tbtn.pedal{width:74px;height:94px}#tBrake{right:calc(96px + env(safe-area-inset-right,0px))}
   .tbtn.stick{width:88px;height:88px}#tStick{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 }
+@media (max-height:500px) and (orientation:landscape){ /* téléphone à l'horizontale : rien ne se chevauche */
+  .logo{display:none}
+  #map{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;left:calc(8px + env(safe-area-inset-left,0px));width:96px;height:96px}
+  .rank ol{min-width:0;padding:4px}.rank li{font-size:13px;grid-template-columns:14px 20px 1fr;gap:4px;padding:1px 4px}.rank .ic{width:20px;height:20px}.rank .ic svg{width:14px;height:14px}
+  .clock{font-size:26px;padding:2px 12px}.clock svg{width:20px;height:20px}.lapc{font-size:15px}
+}
 
 /* Menus : modes, garage, profil, paramètres */
 .loading{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));font:18px var(--f-display);color:var(--blanc);background:var(--vert);padding:8px 16px;border-radius:999px;box-shadow:0 4px 0 var(--vert-2);z-index:5}
@@ -841,6 +847,8 @@ function buildCity(cid) {
     const M = 1200, Q = curve.getSpacedPoints(M).slice(0, M), w = Math.round(40 / (curve.getLength() / M));
     for (let pass = 0; pass < 3; pass++) { const R = []; for (let i = 0; i < M; i++) { let x = 0, z = 0; for (let j = -w; j <= w; j++) { const q = Q[(i + j + M) % M]; x += q.x; z += q.z; } R.push(new V3(x / (2 * w + 1), 0, z / (2 * w + 1))); } Q.splice(0, M, ...R); }
     const o = Q[0].clone(); for (const q of Q) q.sub(o); // la ligne de départ reste à l'origine
+    const L0 = curve.getLength(); let L1 = 0; for (let i = 0; i < M; i++) L1 += Q[i].distanceTo(Q[(i + 1) % M]);
+    const k = Math.min(1.12, L0 / L1); for (const q of Q) q.multiplyScalar(k); // même longueur de tour qu'avant le lissage
     curve = new THREE.CatmullRomCurve3(Q, true, 'centripetal'); }
   P = curve.getSpacedPoints(N).slice(0, N); TLEN = curve.getLength(); SEG = TLEN / N; NR = []; ANG = [];
   for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N]; const t = new V3(b.x - a.x, 0, b.z - a.z).normalize(); NR[i] = new V3(-t.z, 0, t.x); ANG[i] = Math.atan2(t.x, t.z); }
@@ -1398,6 +1406,7 @@ const Snd = (() => {
     whoosh() { if (!ctx) return; const t = ctx.currentTime; const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.5); const g = ctx.createGain(); env(g, t, 0.08, 0.35, 0.6); s.connect(f); f.connect(g); g.connect(sfx); s.start(t); s.stop(t + 0.8); this.cheer(0.8, 0.5); },
     cheer(dur = 1.5, vol = 1) { if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 26 * dur; i++) noise(t + Math.random() * dur, 0.12 + Math.random() * 0.2, 0.08 * vol, 'bandpass', 600 + Math.random() * 1400, 3, sfx, 0.04); },
     applause(dur = 2.2) { if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 70; i++) noise(t + Math.random() * dur, 0.03, 0.18, 'bandpass', 1400 + Math.random() * 1600, 1.4, sfx); this.cheer(dur); },
+    rumble(v = 1) { if (!ctx) return; const t = ctx.currentTime; noise(t, 0.05, 0.3 * v, 'lowpass', 240, 0.7, sfx); osc('sine', 70, 55, t, 0.05, 0.25 * v, sfx); },
     pick() { if (!ctx) return; const t = ctx.currentTime; osc('triangle', 440, 880, t, 0.2, 0.3, sfx); },
     count(go) { if (!ctx) return; const t = ctx.currentTime; V.low(t, 1); V.gin(t, 0.9); if (go) for (let i = 0; i < 6; i++) V.crack(t + i * 0.055, 1); },
   };
@@ -1605,6 +1614,7 @@ function stepRacer(r, c, dt) {
   if (weather.grip < 1) c = { ...c, steer: c.steer * weather.grip };
   let max = base * (r.turboT > 0 ? 1.3 : 1) * (r.mudT > 0 ? r.k.mudK : 1) * r.rubber * moodK * (r.lap >= LAPS ? 1 + r.k.endu : 1);
   const off = Math.abs(r.lat) > HALF + CURB; if (off && r.y <= 0) max = Math.min(max, base * r.k.offK);
+  if (r.isPlayer && r.y <= 0 && Math.abs(r.speed) > 6) { const al = Math.abs(r.lat); rumbleV = al > HALF - 0.2 && al <= HALF + CURB ? 1 : off ? 0.45 : 0; if (rumbleV === 1 && r.idx !== r.rumbleIdx && r.idx % 2 === 0) { r.rumbleIdx = r.idx; Snd.rumble(clamp(Math.abs(r.speed) / 20, 0.4, 1)); } } else if (r.isPlayer) rumbleV = 0;
   if (r.isPlayer && state === 'race') { r.offT = off && r.y <= 0 ? (r.offT || 0) + dt : 0; if (r.offT > 0.35 && clock - (r.offWarn || -9) > 4) { r.offWarn = clock; toast('Hors piste ! Revenez entre les bordures', true); } }
   let thr = c.throttle; const brk = c.brake; if (r.stunT > 0) thr = 0;
   if (r.turboT > 0 && r.mood !== 'tetu') { if (r.speed < max) r.speed += 18 * dt; } else if (thr && r.speed < max) r.speed += 9.5 * r.k.acc * (1 - 0.55 * Math.max(0, r.speed) / max) * dt;
@@ -1727,7 +1737,7 @@ function animateRacer(r, dt) {
 }
 
 /* ================= Caméra ================= */
-const camLook = new V3(); let camReady = false, camYaw = 0, lastDt = 0.016;
+const camLook = new V3(); let rumbleV = 0, camReady = false, camYaw = 0, lastDt = 0.016;
 function updateCamera(dt) {
   if (state === 'intro') return;
   if (state === 'menu' && menuScreen === 'garage') { const r = player, a = clock * 0.35; camera.position.set(r.x + Math.sin(a) * 7.5, 3.4, r.z + Math.cos(a) * 7.5); camera.lookAt(r.x, 1.1, r.z); camera.fov = 50; camera.updateProjectionMatrix(); camReady = false; return; }
@@ -1744,6 +1754,7 @@ function updateCamera(dt) {
   if (!camReady) { camera.position.copy(want); camReady = true; }
   camera.position.lerp(want, 1 - Math.exp(-dt * 6));
   camLook.set(r.x + fx * 5, r.y * 0.8 + 1.6, r.z + fz * 5);
+  if (rumbleV > 0 && state === 'race') { camera.position.y += (Math.random() - 0.5) * 0.09 * rumbleV; camera.position.x += (Math.random() - 0.5) * 0.05 * rumbleV; }
   if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - .5) * 0.5; camera.position.y += (Math.random() - .5) * 0.4; }
   camera.lookAt(camLook);
   camera.fov = lerp(camera.fov, 60 + Math.abs(r.speed) * 0.18 + (r.turboT > 0 ? 8 : 0), 1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix();
