@@ -228,6 +228,7 @@ body.touchmode.autogas #tBrake{right:calc(122px + env(safe-area-inset-right,0px)
 .dthumbs button.on{border-color:var(--vert);background:#e7f0e6}
 .dthumbs button.buy small{color:var(--ocre-2)}
 .setup{display:grid;gap:12px}.setup>div{display:grid;gap:10px;align-content:start;min-width:0}
+@media (max-width:719px){.setup>div:last-child{order:-1}}
 .go{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:10px 22px 16px;background:linear-gradient(180deg,rgba(251,246,236,0),var(--blanc) 30%);display:grid;z-index:2}
 .card{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 .card>.inner{overflow-y:auto;overscroll-behavior:contain;min-height:0}
@@ -2156,7 +2157,7 @@ function donkeyPortraits() {
 const donkeyImg = id => PORTRAITS[id] ? `<img src="${PORTRAITS[id]}" alt="" draggable="false">` : '';
 const donkeySeg = () => { donkeyPortraits();
   const sel = pendingBuy && pendingBuy.kind === 'donkeys' ? pendingBuy.id : PROF.donkey, d = DONKEYS[sel], own = PROF.owned.donkeys.includes(sel);
-  return `<div class="dvit"><div class="dpic">${donkeyImg(sel)}<span class="tag ${own ? '' : 'price'}">${PROF.donkey === sel ? 'Attelé' : own ? 'À vous' : d.price + ' pièces'}</span></div>
+  return `<div class="fieldlabel">Votre âne</div><div class="dvit"><div class="dpic">${donkeyImg(sel)}<span class="tag ${own ? '' : 'price'}">${PROF.donkey === sel ? 'Attelé' : own ? 'À vous' : d.price + ' pièces'}</span></div>
     <div class="dinfo"><b>${d.nom}</b><small>${d.name} · ${MOODLBL[sel]}</small><span class="stats">${Object.entries(d.st).map(([k, v]) => `<span>${STATLBL[k]}</span>${bars(v)}`).join('')}</span><p class="note">${esc(d.desc)}</p></div></div>
     ${pendingBuy && pendingBuy.kind === 'donkeys' ? confirmBox() : ''}
     <div class="dthumbs">${Object.entries(DONKEYS).map(([id, x]) => { const o = PROF.owned.donkeys.includes(id); return `<button class="${sel === id ? 'on' : ''}${o ? '' : ' buy'}" data-act="donkey" data-id="${id}" aria-label="${esc(x.nom + ', ' + x.name)}">${donkeyImg(id)}<span>${esc(x.nom)}</span><small>${o ? (PROF.donkey === id ? 'Attelé' : x.name) : x.price + ' ●'}</small></button>`; }).join('')}</div>`; };
