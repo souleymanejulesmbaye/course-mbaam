@@ -1,0 +1,11 @@
+Model Information:
+* title:	MPFB Woman3l_Animations_3_3
+* source:	https://sketchfab.com/3d-models/mpfb-woman3l-animations-3-3-9ba9fd66bcb8406aa9bffe2588e5660b
+* author:	Maggadog (https://sketchfab.com/mwangiwambui.wambui)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "MPFB Woman3l_Animations_3_3" (https://sketchfab.com/3d-models/mpfb-woman3l-animations-3-3-9ba9fd66bcb8406aa9bffe2588e5660b) by Maggadog (https://sketchfab.com/mwangiwambui.wambui) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

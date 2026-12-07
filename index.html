@@ -917,7 +917,7 @@ function inst(geo, mat, list, opts = {}) {
 
 function disposeWorld() {
   if (!world) return; scene.remove(world);
-  world.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m === vmat || m === vmatC || m === vmatD || m === vmatM || m === waterMat || m.userData.keep) return; if (m.map && m.map !== groundDetail && m.map !== FLAG) m.map.dispose(); m.dispose(); }); });
+  world.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m === vmat || m === vmatC || m === vmatD || m === vmatM || m === waterMat || m.userData.keep) return; if (m.map && m.map !== groundDetail && m.map !== FLAG && m.map !== GRASS_TEX && !m.userData.keep) m.map.dispose(); m.dispose(); }); });
   world = null;
 }
 function computeZones() {
@@ -1001,9 +1001,11 @@ function buildCity(cid) {
     const berm = C('#7a4a28'), gA = C('#5f8a32'), gB = C('#86a043'), gC = C('#a7a24c'), gcol = new THREE.Color();
     for (let i = 0; i < N; i++) for (const s of [1, -1]) { const n1 = noise2(i * 0.09 + (s > 0 ? 0 : 40), 3.1), n2 = noise2(i * 0.31 + 7, s * 2.3);
       quad(i, s * (HALF - 0.35), s * (HALF + 0.15), 0.065, berm.clone().multiplyScalar(0.9 + n2 * 0.2));
-      gcol.copy(gA).lerp(gB, n1).lerp(gC, sstep(0.55, 0.9, n2) * 0.6); quad(i, s * (HALF + 0.1), s * (HALF + CURB + 0.9 + n1 * 1.2), 0.07, gcol); }
+      if (GRASS_TEX) gcol.copy(C('#b8d48a')).multiplyScalar(0.78 + n1 * 0.2).lerp(C('#c9b77a'), sstep(0.55, 0.9, n2) * 0.3); else gcol.copy(gA).lerp(gB, n1).lerp(gC, sstep(0.55, 0.9, n2) * 0.6);
+      quad(i, s * (HALF + 0.1), s * (HALF + CURB + 0.9 + n1 * 1.2), 0.07, gcol); }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(ccol, 3)); cg.setIndex(cind); cg.computeVertexNormals();
-    const curb = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); curb.receiveShadow = true; world.add(curb); }
+    { const uv = []; for (let k = 0; k < cpos.length; k += 3) uv.push(cpos[k] / 4, cpos[k + 2] / 4); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); } // herbe photographiée, répétée tous les 4 m
+    const curb = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, map: GRASS_TEX, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); curb.material.userData.keepMap = true; curb.receiveShadow = true; world.add(curb); }
   const placed = []; let schoolFlag = null;
   { // village de l'arrivée : étals sous tentes, minaret, bottes de foin, touffes d'herbe
     const isFree = (x, z, r) => !placed.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r);
@@ -1044,7 +1046,7 @@ function buildCity(cid) {
     }
     inst(MODELS.flagPole, vmat, poles);
     const bb = []; for (const [i, s, d] of [[-24, -1, 26], [18, 1, 30], [-60, 1, 34], [52, -1, 28], [140, -1, 40], [250, -1, 34]]) { const k = ((i % N) + N) % N, c = at(k, s * d); if (minTrackDist(c.x, c.z) < WALL + 6) continue; bb.push({ p: new V3(c.x, height(c.x, c.z) - 0.1, c.z), ry: rnd() * TAU, k: 1.35 + rnd() * 0.3 }); placed.push({ x: c.x, z: c.z, r: 6 }); }
-    inst(MODELS.baobab, vmat, bb); }
+    if (!instBaobab3D(bb)) inst(MODELS.baobab, vmat, bb); }
 
   // ---- bâtiments ----
   const BT = { ecole: { w: 20, h: 4.4, d: 9 }, banco: { w: 8, h: 3.4, d: 7 }, maison: { w: 8, h: 3.6, d: 8 }, boutique: { w: 10, h: 4.4, d: 8 }, r1: { w: 9, h: 7, d: 9 }, immeuble: { w: 10, h: 10.4, d: 10 }, veranda: { w: 9, h: 3.9, d: 8 } };
@@ -1138,7 +1140,7 @@ function buildCity(cid) {
   }
   for (let i = 0; i < N; i += 8) for (const s of [-1, 1]) { if (WALLS[i] !== WALL || zoneOf(i) === 'piste') continue; const c = at(i, s * (WALL + 1.6)); if (minTrackDist(c.x, c.z) < WALL + 1 || !free(c.x, c.z, 1.5)) continue; if (coastS(c.x, c.z) > -50 || rnd() < 0.25) addTree(c.x, c.z, 'palm'); }
   if (cfg.sea && !cfg.sea.river) for (let z = -80; z < 460; z += 14 + rnd() * 10) { const x = coastX(z) - 10 - rnd() * 14; if (minTrackDist(x, z) > WALL + 3 && free(x, z, 2)) addTree(x, z, 'palm'); }
-  for (const [k, list] of Object.entries(treeLists)) inst(MODELS[k], k === 'palm' || k === 'ronier' ? vmatD : vmat, list);
+  for (const [k, list] of Object.entries(treeLists)) { if (k === 'baobab' && instBaobab3D(list)) continue; if ((k === 'palm' || k === 'ronier') && instPalm3D(list)) continue; if (k === 'acacia' && instAcacia3D(list)) continue; inst(MODELS[k], k === 'palm' || k === 'ronier' ? vmatD : vmat, list); }
   { const list = [];
     for (let k = 0; k < Q[quality].grass; k++) { const i = Math.floor(rnd() * N), s = rnd() < 0.5 ? -1 : 1, d = HALF + 2 + Math.pow(rnd(), 1.4) * 120, c = at(i, s * d); if (minTrackDist(c.x, c.z) < HALF + 1.5 || coastS(c.x, c.z) > -14) continue; list.push({ p: new V3(c.x, height(c.x, c.z), c.z), ry: rnd() * TAU, k: 0.7 + rnd() * 0.8 }); }
     inst(MODELS.tuft, vmat, list, { cast: false }); }
@@ -1191,7 +1193,7 @@ function buildCity(cid) {
     inst(MODELS[kind === 'mil' ? 'millet' : kind === 'rice' ? 'rice' : 'peanut'], vmat, plants, { cast: kind === 'mil' });
     if (water.length) inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: C('#7fa8a0'), transparent: true, opacity: 0.75 }), water, { cast: false, receive: true });
   }
-  if (cfg.huts) { const hl = [], gl = []; for (let v = 0; v < 7; v++) { const c = outSpot(45, 170, 14); if (!c) continue; placed.push({ x: c.x, z: c.z, r: 14 }); const n = 4 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const a = k / n * TAU + rnd() * 0.4, d = 6 + rnd() * 5, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; hl.push({ p: new V3(x, height(x, z), z), ry: rnd() * TAU, k: 0.85 + rnd() * 0.3 }); } if (cfg.granaries) for (let k = 0; k < 3; k++) { const x = c.x + (rnd() - 0.5) * 6, z = c.z + (rnd() - 0.5) * 6; gl.push({ p: new V3(x, height(x, z), z), ry: rnd() * TAU, k: 0.9 + rnd() * 0.3 }); } } inst(MODELS.hut, vmat, hl); inst(MODELS.granary, vmat, gl); }
+  if (cfg.huts) { const hl = [], gl = []; for (let v = 0; v < 7; v++) { const c = outSpot(45, 170, 14); if (!c) continue; placed.push({ x: c.x, z: c.z, r: 14 }); const n = 4 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const a = k / n * TAU + rnd() * 0.4, d = 6 + rnd() * 5, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; hl.push({ p: new V3(x, height(x, z), z), ry: rnd() * TAU, k: 0.85 + rnd() * 0.3 }); } if (cfg.granaries) for (let k = 0; k < 3; k++) { const x = c.x + (rnd() - 0.5) * 6, z = c.z + (rnd() - 0.5) * 6; gl.push({ p: new V3(x, height(x, z), z), ry: rnd() * TAU, k: 0.9 + rnd() * 0.3 }); } } if (!instCase3D(hl)) inst(MODELS.hut, vmat, hl); inst(MODELS.granary, vmat, gl); }
   if (cfg.cattle) { const l = []; for (let k = 0; k < 18; k++) { const c = outSpot(20, 90, 2); if (!c) continue; l.push({ p: new V3(c.x, height(c.x, c.z), c.z), ry: rnd() * TAU, k: 0.95 + rnd() * 0.2 }); } inst(MODELS.zebu, vmat, l); }
   if (cfg.crossroad) {
     const z = cfg.crossroad.z, xa = cxm - 700, xb = cxm + 700, g = new THREE.PlaneGeometry(xb - xa, 9).rotateX(-Math.PI / 2);
@@ -1231,6 +1233,7 @@ function buildFans() {
   for (let i = -38; i <= 38; i += 1.0) for (const s of [-1, 1]) if (rnd() < 0.85) add(Math.round(i), s);
   for (const [a, b] of FANZ.slice(1)) for (let i = a; i < b; i += 1.8) for (const s of [-1, 1]) if (rnd() < 0.6) add(Math.round(i), s);
   if (cfg.quay) for (let k = 0; k < 50; k++) { const z = cfg.denseZ[0] + 10 + rnd() * (cfg.denseZ[1] - cfg.denseZ[0] - 20), x = coastX(z) - 2 - rnd() * 26; if (minTrackDist(x, z) < WALL + 2 || blocked(x, z)) continue; person(new V3(x, height(x, z), z), rnd() * TAU, false, 0); }
+  if (M3D.fouleH && M3D.fouleF && quality !== 'leger') { try { return buildFans3D(list); } catch (e) { console.warn('public 3D', e); } }
   const n = Math.max(1, list.length), col = new THREE.Color();
   const mk = (g, m, cnt) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, cnt)); im.castShadow = true; im.frustumCulled = false; world.add(im); return im; };
   const robes = WAX.map((m, k) => ({ im: mk(MODELS.pRobe, m, list.filter(o => o.wax === k).length), n: 0 }));
@@ -1409,11 +1412,172 @@ function loadDonkeyModel() {
   if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return;
   new THREE.GLTFLoader().load('models/ane.json', g => {
     try { DONKEY_GLB = prepDonkey(g); } catch (e) { console.warn('âne 3D', e); return; }
-    for (const r of racers) { const old = r.parts.root, vis = old.visible; scene.remove(old); r.parts = buildRig(r.paint); r.parts.root.visible = vis; syncVisual(r); }
-    if (ghostRig) { scene.remove(ghostRig.root); ghostRig = null; }
-    for (const k in PORTRAITS) delete PORTRAITS[k]; if (state === 'menu') render();
+    rebuildRigs();
   }, undefined, e => console.warn('âne 3D non chargé', e));
 }
+function rebuildRigs() {
+  for (const r of racers) { const old = r.parts.root, vis = old.visible; scene.remove(old); r.parts = buildRig(r.paint); r.parts.root.visible = vis; syncVisual(r); }
+  if (ghostRig) { scene.remove(ghostRig.root); ghostRig = null; }
+  for (const k in PORTRAITS) delete PORTRAITS[k]; if (state === 'menu') render();
+}
+/* ---- personnages et baobab réalistes (modèles glTF) : jockeys, public, baobabs ---- */
+const M3D = {}; let worldStale = false;
+// herbe sèche photographiée (Tijerín Art Studio, CC BY 4.0) pour les bandes d'herbe le long de la piste
+const GRASS_TEX = (() => { try { const t = new THREE.TextureLoader().load('models/herbe.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; } catch (e) { return null; } })();
+const _va = new V3(), _vb = new V3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+function boneFinder(root) { const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); }); const cache = {}; return re => cache[re] !== undefined ? cache[re] : (cache[re] = bones.find(b => re.test(b.name)) || null); }
+// oriente un os pour que la direction os -> os enfant suive dirW (repère monde)
+function aimBone(bone, child, dirW) {
+  bone.getWorldPosition(_va); child.getWorldPosition(_vb); _vb.sub(_va); if (_vb.lengthSq() < 1e-10) return; _vb.normalize();
+  _q3.setFromUnitVectors(_vb, dirW); bone.getWorldQuaternion(_q1); bone.parent.getWorldQuaternion(_q2);
+  bone.quaternion.copy(_q2.invert().multiply(_q3.multiply(_q1))); bone.updateMatrixWorld(true);
+}
+// spec : [os, os enfant, direction dans le repère du personnage (gauche = +x, regard = +z)]
+function poseRig(inst, B, spec) { inst.updateMatrixWorld(true); const q = inst.getWorldQuaternion(new THREE.Quaternion()); for (const [a, b, d] of spec) { const ba = B(a), bb = B(b); if (ba && bb) aimBone(ba, bb, new V3(...d).normalize().applyQuaternion(q)); } }
+const armSpec = (side, d1, d2) => { const L = side > 0 ? 'Left' : 'Right', m = d => [d[0] * side, d[1], d[2]]; return [[new RegExp(L + 'Arm_'), new RegExp(L + 'ForeArm'), m(d1)], [new RegExp(L + 'ForeArm'), new RegExp(L + 'Hand_'), m(d2)]]; };
+function fixMats(root) { root.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m.transparent || m.alphaMode === 'BLEND') { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; } if (/leaf|twig|eyebrow|high-poly|hat/i.test(m.name)) { m.alphaTest = 0.5; m.side = THREE.DoubleSide; } }); }
+function loadModels3D() {
+  if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return;
+  const L = new THREE.GLTFLoader(), files = { homme: 'models/homme.json', fouleH: 'models/foule_homme.json', fouleF: 'models/foule_femme.json', baobab: 'models/baobab.json', palmiers: 'models/palmiers.json', acacias: 'models/acacias.json', case: 'models/case.json' };
+  let left = Object.keys(files).length;
+  const done = () => { if (--left) return;
+    if (M3D.homme) rebuildRigs();
+    if (M3D.baobab || M3D.fouleH || M3D.palmiers || M3D.acacias || M3D.case) { worldStale = true; if (state === 'menu' && curCircuit) { buildCity(curCircuit); mapT = mapTransform(); setField(false); placeOnGrid(); applyQuality(); worldStale = false; if (racers) for (const r of racers) syncVisual(r); } } };
+  for (const [k, file] of Object.entries(files)) L.load(file, g => { fixMats(g.scene); M3D[k] = g; done(); }, undefined, e => { console.warn('modèle 3D non chargé : ' + file, e); done(); });
+}
+// jockey réaliste assis sur le plancher de la charrette ; les bras suivent ceux du jockey dessiné (rênes, bâton, joie)
+const JOCKEY_SEAT = [[/Spine_/, /Spine1/, [0, 1, 0.1]], [/Spine1/, /Spine2/, [0, 1, 0.16]], [/Spine2/, /Neck/, [0, 1, 0.2]], [/Neck/, /Head_/, [0, 1, 0.1]],
+  [/LeftUpLeg/, /LeftLeg_/, [0.2, 0.55, 1]], [/LeftLeg_/, /LeftFoot/, [0.03, -0.62, 0.8]], [/LeftFoot/, /LeftToeBase/, [0, -0.25, 1]],
+  [/RightUpLeg/, /RightLeg_/, [-0.2, 0.55, 1]], [/RightLeg_/, /RightFoot/, [-0.03, -0.62, 0.8]], [/RightFoot/, /RightToeBase/, [0, -0.25, 1]]];
+function addGlbJockey(P, paint) {
+  const inst = THREE.SkeletonUtils.clone(M3D.homme.scene), B = boneFinder(inst), k = 0.63;
+  inst.scale.setScalar(k); P.jk.add(inst); P.root.updateMatrixWorld(true);
+  const hp = P.jk.worldToLocal(B(/Hips/).getWorldPosition(new V3())); inst.position.set(-hp.x, 0.12 - hp.y, 0.0 - hp.z); P.root.updateMatrixWorld(true);
+  poseRig(inst, B, JOCKEY_SEAT);
+  const shirtC = C(paint.shirt).multiplyScalar(1.7), pantC = C(paint.shirt).lerp(C('#141414'), 0.55).multiplyScalar(1.6);
+  inst.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.metalness = 0;
+    if (/shirt/i.test(o.material.name)) o.material.color.copy(shirtC); else if (/trousers/i.test(o.material.name)) o.material.color.copy(pantC); });
+  // le jockey dessiné disparaît, sauf le bâton et le chapeau
+  P.jk.children.forEach(c => { if (c !== inst && !P.arms.includes(c) && c !== P.hd) c.visible = false; });
+  P.arms.forEach(a => a.children.forEach(c => { c.visible = !c.isMesh; }));
+  P.hd.children.forEach((c, i) => { if (i < P.hdN0) c.visible = false; });
+  // épaules dessinées placées sur les épaules du modèle, pour que le bâton reste dans la main
+  const sides = P.arms.map(a => a.position.x < 0 ? -1 : 1);
+  P.arms.forEach((a, i) => { const L = sides[i] > 0 ? 'Left' : 'Right'; a.position.copy(P.jk.worldToLocal(B(new RegExp(L + 'Arm_')).getWorldPosition(new V3()))); });
+  const head = B(/Head_/), hw = P.jk.worldToLocal(head.getWorldPosition(new V3()));
+  P.hd.position.set(hw.x, hw.y + 0.085, hw.z + 0.02); P.hd.scale.setScalar(0.92); P.root.updateMatrixWorld(true); head.attach(P.hd);
+  P.glbJk = { inst, sides, bones: sides.map(sd => { const L = sd > 0 ? 'Left' : 'Right'; return [B(new RegExp(L + 'Arm_')), B(new RegExp(L + 'ForeArm')), B(new RegExp(L + 'Hand_'))]; }) };
+  driveJockeyArms(P);
+}
+const _dir = new V3(), _dir2 = new V3(), _jq = new THREE.Quaternion();
+function driveJockeyArms(P) {
+  const J = P.glbJk; P.root.updateMatrixWorld(true); P.jk.getWorldQuaternion(_jq);
+  P.arms.forEach((a, i) => { const [up, fo, ha] = J.bones[i]; if (!up || !fo || !ha) return;
+    _dir.set(0, -1, 0).applyEuler(a.rotation).applyQuaternion(_jq); aimBone(up, fo, _dir);
+    _dir2.set(0, -1, 0.35).normalize().applyEuler(a.rotation).applyQuaternion(_jq); aimBone(fo, ha, i === 1 ? _dir : _dir2); });
+}
+// public : silhouettes figées dans plusieurs poses, répétées avec des tenues de couleurs variées
+const CROWD_POSES = {
+  repos: [...armSpec(1, [0.28, -1, 0.05], [0.15, -1, 0.3]), ...armSpec(-1, [0.28, -1, 0.05], [0.15, -1, 0.3])],
+  joie: [...armSpec(1, [0.55, 1, 0.15], [0.3, 1, 0.1]), ...armSpec(-1, [0.55, 1, 0.15], [0.3, 1, 0.1])],
+  applaudit: [...armSpec(1, [0.2, -0.6, 0.75], [-0.75, 0.45, 0.55]), ...armSpec(-1, [0.2, -0.6, 0.75], [-0.75, 0.45, 0.55])],
+  drapeau: [...armSpec(1, [0.28, -1, 0.05], [0.15, -1, 0.3]), ...armSpec(-1, [0.3, 1, 0.08], [0.12, 1, 0.05])] };
+let CROWD_V = null;
+function crowdVariants() {
+  if (CROWD_V) return CROWD_V;
+  const out = {}, mats = {};
+  for (const [sex, g] of [['H', M3D.fouleH], ['F', M3D.fouleF]]) for (const [pose, spec] of Object.entries(CROWD_POSES)) {
+    const inst = THREE.SkeletonUtils.clone(g.scene), B = boneFinder(inst); poseRig(inst, B, spec); inst.updateMatrixWorld(true);
+    const parts = []; let top = 0;
+    inst.traverse(m => { if (!m.isSkinnedMesh) return; m.skeleton.update(); const src = m.geometry, n = src.attributes.position.count, arr = new Float32Array(n * 3), v = new V3();
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(src.attributes.position, i); m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; if (v.y > top) top = v.y; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(arr, 3)); if (src.attributes.uv) geo.setAttribute('uv', src.attributes.uv); if (src.index) geo.setIndex(src.index);
+      const nm = m.material.name; if (!mats[nm]) { const sm = m.material; mats[nm] = new THREE.MeshLambertMaterial({ map: sm.map, alphaTest: sm.alphaTest, side: sm.side, color: sm.color }); mats[nm].userData.keep = true; }
+      parts.push({ geo, mat: mats[nm], tint: /shirt|sweater|trousers|hat/i.test(nm) ? (/trousers/i.test(nm) ? 'bas' : 'haut') : null }); });
+    const k = 1.72 / top; parts.forEach(p => { p.geo.rotateY(Math.PI); p.geo.scale(k, k, k); p.geo.computeVertexNormals(); p.geo.userData.keep = true; });
+    const hand = B(sex === 'H' || true ? /RightHand_/ : /RightHand_/).getWorldPosition(new V3()).multiplyScalar(k); hand.x = -hand.x; hand.z = -hand.z; // modèle retourné : face à la piste
+    out[sex + pose] = { parts, hand };
+  }
+  return (CROWD_V = out);
+}
+function buildFans3D(list) {
+  const V = crowdVariants(), keys = Object.keys(V), groups = {};
+  const HAUT = ['#d2382c', '#f2c230', '#2b6fae', '#14a37f', '#e8609a', '#f08a24', '#7a4fc8', '#f4efe2', '#1f8f3a', '#ffffff'], BAS = ['#2b2b2b', '#3a3330', '#5a4a3a', '#f4efe2', '#2b4a7a', '#7a2a2a'];
+  list.forEach(o => { const sex = o.wrap ? 'F' : 'H', pose = o.flag ? 'drapeau' : !o.cheer ? 'repos' : o.clap ? 'applaudit' : rnd() < 0.6 ? 'joie' : 'repos';
+    o.vk = sex + pose; (groups[o.vk] = groups[o.vk] || []).push(o); o.vi = groups[o.vk].length - 1; o.cHaut = pick(HAUT); o.cBas = pick(BAS); });
+  const ims = {}, col = new THREE.Color(), shadows = quality === 'haut';
+  for (const key of keys) { const g = groups[key]; if (!g) continue;
+    ims[key] = V[key].parts.map(p => { const im = new THREE.InstancedMesh(p.geo, p.mat, g.length); im.castShadow = shadows; im.frustumCulled = false;
+      if (p.tint) g.forEach((o, i) => im.setColorAt(i, col.copy(C(p.tint === 'bas' ? o.cBas : o.cHaut)).multiplyScalar(1.5))); world.add(im); return im; }); }
+  let nf = 0; list.forEach(o => { if (o.flag) o.fi = nf++; });
+  const flags = new THREE.InstancedMesh(MODELS.fanFlag, vmat, Math.max(1, nf)); flags.castShadow = shadows; flags.frustumCulled = false; world.add(flags);
+  const d = new THREE.Object3D(), fw = new THREE.Matrix4(), m2 = new THREE.Matrix4(), ft = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  let frameSkip = 0;
+  function update(t, cheer) {
+    if (++frameSkip % 2 && t > 0.1) return;
+    const px = player.x, pz = player.z;
+    list.forEach(o => {
+      const ch = cheer && o.cheer, near = (o.p.x - px) ** 2 + (o.p.z - pz) ** 2 < 900, j = ch ? (near ? Math.abs(Math.sin(t * 7 + o.ph)) * 0.22 : Math.abs(Math.sin(t * 3 + o.ph)) * 0.05) : 0;
+      let face = 0; if (near) face = clamp(wrapA(Math.atan2(px - o.p.x, pz - o.p.z) - o.ry - Math.PI), -0.6, 0.6) * 0.6;
+      d.position.set(o.p.x, o.p.y + j, o.p.z); d.rotation.set(0, o.ry + face + Math.sin(t * o.sway + o.ph) * 0.06, Math.sin(t * o.sway * 0.7 + o.ph) * 0.03); d.scale.setScalar(o.h); d.updateMatrix();
+      for (const im of ims[o.vk]) im.setMatrixAt(o.vi, d.matrix);
+      if (o.flag) { if (ch) { const h = V[o.vk].hand; ft.makeTranslation(h.x, h.y - 0.35, h.z); m2.multiplyMatrices(d.matrix, ft).multiply(fw.makeRotationZ(Math.PI)).multiply(fw.makeRotationY(Math.sin(t * 6 + o.ph) * 0.7)); flags.setMatrixAt(o.fi, m2); } else flags.setMatrixAt(o.fi, zero); }
+    });
+    for (const k in ims) for (const im of ims[k]) im.instanceMatrix.needsUpdate = true; flags.instanceMatrix.needsUpdate = true;
+  }
+  update(0, false);
+  return { update };
+}
+// baobab réaliste, aux mêmes emplacements que les baobabs dessinés
+let BAOBAB_P = null;
+function instBaobab3D(list) {
+  if (!M3D.baobab || !list.length) return false;
+  if (!BAOBAB_P) { const sc = M3D.baobab.scene; sc.updateMatrixWorld(true); BAOBAB_P = [];
+    sc.traverse(m => { if (!m.isMesh) return; const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.scale(1.75, 1.75, 1.75);
+      if (/leaf/i.test(m.material.name) && geo.index) { const ix = geo.index.array, keep = []; for (let t = 0; t < ix.length / 3; t++) if ((t >> 1) % 2 === 0) keep.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); geo.setIndex(keep); } /* une feuille sur deux : assez dense vu de la piste */ geo.userData.keep = true; const sm = m.material, bark = /bark/i.test(sm.name);
+      const mat = new THREE.MeshLambertMaterial({ map: sm.map, alphaTest: sm.alphaTest, side: sm.side, color: bark ? C('#b09a84') : sm.color }); mat.userData.keep = true; BAOBAB_P.push({ geo, mat }); });
+    const bb = new THREE.Box3(); BAOBAB_P.forEach(p => { p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); }); BAOBAB_P.forEach(p => p.geo.translate(0, -bb.min.y - 0.05, 0)); }
+  for (const p of BAOBAB_P) inst(p.geo, p.mat, list.map(o => ({ p: o.p, ry: o.ry, k: (o.k || 1) * 0.8 })), { receive: true });
+  return true;
+}
+// palmiers réalistes (rôniers et cocotiers) : 5 silhouettes, chacune regroupée par matériau
+function mergeGeos(items) {
+  const pos = [], nor = [], uv = [], idx = []; let off = 0; const v = new V3(), nm = new THREE.Matrix3();
+  for (const { geo, mtx } of items) { const p = geo.attributes.position, n = geo.attributes.normal, t = geo.attributes.uv; nm.getNormalMatrix(mtx);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mtx); pos.push(v.x, v.y, v.z); if (n) { v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); } else nor.push(0, 1, 0); if (t) uv.push(t.getX(i), t.getY(i)); else uv.push(0, 0); }
+    if (geo.index) for (let i = 0; i < geo.index.count; i++) idx.push(geo.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off);
+    off += p.count; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+// silhouettes réalistes regroupées par matériau, posées au sol et mises à l'échelle du décor
+const VARS = {};
+function glbVariants(key, groupsOf, scaleOf, tintOf) {
+  if (VARS[key]) return VARS[key];
+  const sc = M3D[key].scene; sc.updateMatrixWorld(true); const mats = {}, out = [];
+  for (const g of groupsOf(sc)) {
+    const byMat = {}; g.traverse(m => { if (m.isMesh) (byMat[m.material.name] = byMat[m.material.name] || { mat: m.material, items: [] }).items.push({ geo: m.geometry, mtx: m.matrixWorld }); });
+    const parts = Object.values(byMat).map(({ mat, items }) => { if (!mats[mat.name]) { const t = tintOf(mat.name); mats[mat.name] = new THREE.MeshLambertMaterial({ map: mat.map, alphaTest: mat.alphaTest || (mat.map && /leaf|leaves|feuil/i.test(mat.name) ? 0.5 : 0), side: THREE.DoubleSide, color: t ? C(t) : mat.color }); mats[mat.name].userData.keep = true; } return { geo: mergeGeos(items), mat: mats[mat.name] }; });
+    if (!parts.length) continue;
+    const bb = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); });
+    out.push({ name: g.name, parts, bb }); }
+  const k = scaleOf(out);
+  for (const o of out) { const c = o.bb.getCenter(new V3()); for (const p of o.parts) { p.geo.translate(-c.x, -o.bb.min.y, -c.z); p.geo.scale(k, k, k); p.geo.userData.keep = true; } }
+  return (VARS[key] = out);
+}
+function instVariants(V, list, sk = 1) {
+  if (!V || !V.length || !list.length) return false;
+  const by = V.map(() => []); list.forEach((o, i) => by[(((i * 7 + Math.floor(o.p.x * 3)) % V.length) + V.length) % V.length].push(sk === 1 ? o : { p: o.p, ry: o.ry, k: (o.k || 1) * sk }));
+  V.forEach((v, i) => { if (by[i].length) for (const p of v.parts) inst(p.geo, p.mat, by[i], { receive: true }); });
+  return true;
+}
+const groupsBy = re => sc => { const l = []; sc.traverse(o => { if (re.test(o.name.replace(/_/g, ' '))) l.push(o); }); return l; };
+const hOf = o => o.bb.max.y - o.bb.min.y;
+// palmiers (rôniers, cocotiers) : 3 grands et 2 moyens, le plus grand mesure 10 m
+const instPalm3D = list => M3D.palmiers && instVariants(glbVariants('palmiers', sc => groupsBy(/^Palm\s?(1|3|4|6|7)\s?(Tall|Medium)/i)(sc), out => 10 / hOf(out.find(o => /^Palm.?1\D/.test(o.name)) || out[0]), n => /bark/i.test(n) ? '#c9b8a0' : null), list);
+// acacias : 3 arbres d'environ 6,5 m
+const instAcacia3D = list => M3D.acacias && instVariants(glbVariants('acacias', groupsBy(/^tree/i), out => 6.5 / Math.max(...out.map(hOf)), () => null), list);
+// cases rondes en banco : 4,8 m de diamètre
+const instCase3D = list => M3D.case && instVariants(glbVariants('case', sc => [sc], out => 4.8 / Math.max(out[0].bb.max.x - out[0].bb.min.x, out[0].bb.max.z - out[0].bb.min.z), () => null), list);
 function animateGlb(r, dt, sp) {
   const G = r.parts.glb; if (!G) return;
   const tetu = r.mood === 'tetu', agace = r.mood === 'agace' || r.mood === 'nervW';
@@ -1520,6 +1684,7 @@ function buildRig(paint) {
   for (const s of [-1, 1]) { add(hd, sph, skin, s * 0.093, 0, -0.005, 0, 0, 0, 0.018, 0.03, 0.02); add(hd, sph, S('#0f0a07', { roughness: 0.25 }), s * 0.034, 0.024, 0.094, 0, 0, 0, 0.013, 0.009, 0.006); add(hd, BX(0.035, 0.009, 0.012), hairM, s * 0.034, 0.045, 0.097); }
   add(hd, BX(0.042, 0.009, 0.012), S('#3a2016'), 0, -0.052, 0.098);
   add(hd, new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI * 0.5), hairM, 0, 0.012, -0.006, -0.18, 0, 0, 0.097, 0.112, 0.11);
+  const hdN0 = hd.children.length;
   if (paint.hat === 'casque') { const hg = new THREE.SphereGeometry(1, 18, 10, 0, TAU, 0, Math.PI * 0.55); add(hd, hg, pm, 0, 0.01, -0.005, -0.12, 0, 0, 0.112, 0.125, 0.122); add(hd, hg, white, 0, 0.012, -0.005, -0.12, 0, 0, 0.03, 0.128, 0.125); add(hd, BX(0.17, 0.014, 0.07), S('#1b1b1b', { roughness: 0.4 }), 0, 0.03, 0.115, 0.15); }
   else if (paint.hat === 'foulard') { const wm = S(trimOf(paint.shirt), { roughness: 0.75 }); add(hd, new THREE.SphereGeometry(1, 16, 10, 0, TAU, 0, Math.PI * 0.58), wm, 0, 0.0, -0.008, -0.2, 0, 0, 0.112, 0.13, 0.122); add(hd, new THREE.TorusGeometry(0.105, 0.022, 8, 22), pm, 0, 0.035, -0.004, Math.PI / 2 - 0.2, 0, 0, 1, 1.1, 1); add(hd, sph, wm, 0, 0.05, -0.12, 0, 0, 0, 0.045, 0.04, 0.035); for (const sd of [-1, 1]) add(hd, BX(0.035, 0.12, 0.012), wm, sd * 0.025, -0.02, -0.13, 0.25, 0, sd * 0.2); }
   else if (paint.hat === 'bonnet') add(hd, CY(0.1, 0.106, 0.1, 16), white, 0, 0.085, -0.005);
@@ -1542,8 +1707,9 @@ function buildRig(paint) {
   root.traverse(o => { if (o.isMesh && o !== sh && o !== shield) o.castShadow = true; });
   scene.add(root);
   const donk = new THREE.Group(); donk.position.z = 0.55; rig.children.slice(0, nDonkey).forEach(c => { c.position.z -= 0.55; donk.add(c); }); rig.add(donk);
-  const parts = { root, rig, legs, head, ears, tail, wheels, arms, jk, shadow: sh, shield, shafts, board: boards[1], donk };
+  const parts = { root, rig, legs, head, ears, tail, wheels, arms, jk, shadow: sh, shield, shafts, board: boards[1], donk, hd, hdN0 };
   if (DONKEY_GLB) { try { addGlbDonkey(parts, paint); } catch (e) { console.warn('âne 3D', e); } }
+  if (M3D.homme) { try { addGlbJockey(parts, paint); } catch (e) { console.warn('jockey 3D', e); } }
   return parts;
 }
 const racers = PAINT.map((p0, i) => { const p = i === 0 ? playerPaint() : p0; return {
@@ -1561,7 +1727,7 @@ function rebuildPlayer() {
   pl.paint = playerPaint(); pl.parts = buildRig(pl.paint); pl.k = kFor(PROF.donkey, PROF.up); pl.maxBase = pl.k.base; syncVisual(pl);
 }
 const player = racers[0];
-loadDonkeyModel();
+loadDonkeyModel(); loadModels3D();
 
 /* ================= Poussière et éclats ================= */
 const dust = [];
@@ -2009,6 +2175,7 @@ function animateRacer(r, dt) {
   P0.rig.rotation.z = r.stunT > 0 ? Math.sin(clock * 40) * 0.05 : 0;
   P0.shadow.material.opacity = renderer.shadowMap.enabled ? 0.3 : 0.6;
   syncVisual(r);
+  if (P0.glbJk && P0.root.visible) driveJockeyArms(P0);
 }
 
 /* ================= Caméra ================= */
@@ -2141,7 +2308,8 @@ const skipIntro = () => { if (state === 'intro') introT = 999; };
 window.addEventListener('keydown', e => { if (state === 'intro' && !e.repeat) skipIntro(); });
 canvas.addEventListener('pointerdown', skipIntro); document.getElementById('introCard').addEventListener('pointerdown', skipIntro);
 function loadCircuit(id, then) {
-  if (id === curCircuit) { then && then(); return; }
+  if (id === curCircuit && !worldStale) { then && then(); return; }
+  worldStale = false;
   const ld = $('#loading'); ld.textContent = 'Construction : ' + CIRCUITS[id].name + '…'; ld.hidden = false;
   clearDeliveries(); setTimeout(() => { buildCity(id); mapT = mapTransform(); setField(false); placeOnGrid(); applyQuality(); ld.hidden = true; then && then(); }, 40);
 }
@@ -2377,7 +2545,7 @@ function render() {
     <label class="check"><input type="checkbox" data-set="tiltInv" ${S2.tiltInv ? 'checked' : ''}> Inverser l'inclinaison</label><p class="note" id="tiltDiag" style="margin:0">Capteur : …</p>
     <p class="note">L'inclinaison fonctionne quand le jeu est ouvert depuis son propre site (https). Dans l'aperçu Claude, le téléphone ne transmet pas ses mouvements : les flèches prennent le relais automatiquement.</p>
     <label class="field">Langue<select data-set="lang"><option>Français</option><option disabled>Wolof (bientôt)</option></select></label>
-    <dl class="keys"><dt>Bâton</dt><dd><kbd>Espace</kbd> ou bouton Bâton : frappez le bois de la charrette au rythme du sabar pour remplir l'élan. Jauge pleine = grand élan.</dd><dt>Humeur</dt><dd>Si l'âne s'agace (oreilles couchées, alerte rouge), dites « Ho ! » un instant ou donnez un coup bien en rythme.</dd><dt>Conduite</dt><dd><kbd>↑</kbd>/<kbd>Z</kbd> « Hue ! », <kbd>↓</kbd>/<kbd>S</kbd> « Ho ! », <kbd>←</kbd><kbd>→</kbd>/<kbd>Q</kbd><kbd>D</kbd> diriger, <kbd>Échap</kbd> pause</dd><dt>Téléphone</dt><dd>Inclinez le téléphone pour tourner (calibré au départ), ou choisissez les flèches dans les paramètres</dd><dt>Manette</dt><dd>Stick gauche diriger, gâchette droite « Hue ! », gâchette gauche « Ho ! », bouton A bâton, Start pause</dd></dl><p class="note">Modèle 3D de l'âne : « Realistic Animated Donkey 3D Model » par WildMesh 3D (sketchfab.com/WildMesh_3D), licence CC BY 4.0, allégé pour le jeu (selle retirée, animations choisies).</p><p class="note">Décors fictifs inspirés des villes, à faire relire par des habitants. Sabar synthétisé et cris « Hue ! / Ho ! » provisoires, en attendant musiciens, voix wolof et mots validés par des locuteurs natifs.</p>`;
+    <dl class="keys"><dt>Bâton</dt><dd><kbd>Espace</kbd> ou bouton Bâton : frappez le bois de la charrette au rythme du sabar pour remplir l'élan. Jauge pleine = grand élan.</dd><dt>Humeur</dt><dd>Si l'âne s'agace (oreilles couchées, alerte rouge), dites « Ho ! » un instant ou donnez un coup bien en rythme.</dd><dt>Conduite</dt><dd><kbd>↑</kbd>/<kbd>Z</kbd> « Hue ! », <kbd>↓</kbd>/<kbd>S</kbd> « Ho ! », <kbd>←</kbd><kbd>→</kbd>/<kbd>Q</kbd><kbd>D</kbd> diriger, <kbd>Échap</kbd> pause</dd><dt>Téléphone</dt><dd>Inclinez le téléphone pour tourner (calibré au départ), ou choisissez les flèches dans les paramètres</dd><dt>Manette</dt><dd>Stick gauche diriger, gâchette droite « Hue ! », gâchette gauche « Ho ! », bouton A bâton, Start pause</dd></dl><p class="note">Modèle 3D de l'âne : « Realistic Animated Donkey 3D Model » par WildMesh 3D (sketchfab.com/WildMesh_3D), licence CC BY 4.0, allégé pour le jeu (selle retirée, animations choisies).</p><p class="note">Jockeys et public : « A rigged, animated black African male character » et « MPFB Woman3l_Animations_3_3 » par Maggadog (sketchfab.com/mwangiwambui.wambui) ; baobab : « Realistic HD African continental baobab (11/20) » par PlantCatalog (sketchfab.com/PlantCatalog). Palmiers : « Low Poly Palms Pack » par Rusoski (sketchfab.com/Rusoski). Acacias : « Acacia Trees FREE Low Poly » par LordSamueliSolo (sketchfab.com/LadyLionStudios). Cases : « GA Free_501_African Mud-Brick Rondavel Hut » par Galaxy Abundant (sketchfab.com/galaxyabundant). Herbe des bas-côtés : « Rough dry short grass soil » par Tijerín Art Studio (sketchfab.com/tijerin_art). Licence CC BY 4.0, modèles allégés et reposés pour le jeu.</p><p class="note">Décors fictifs inspirés des villes, à faire relire par des habitants. Sabar synthétisé et cris « Hue ! / Ho ! » provisoires, en attendant musiciens, voix wolof et mots validés par des locuteurs natifs.</p>`;
   }
   mInner.innerHTML = h; mInner.parentNode.classList.toggle('wide', ['home', 'quick', 'livraison', 'champ', 'tour', 'defis'].includes(sc));
   if (pendingBuy || resetAsk) { const c = mInner.querySelector('.confirm'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
