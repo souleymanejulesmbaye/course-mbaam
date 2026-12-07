@@ -36,6 +36,7 @@ body{background:#cfe2e6;color:var(--encre);font-family:var(--f-body);overflow:hi
 .beat{width:34px;height:34px;border-radius:50%;border:3px solid var(--blanc);background:rgba(12,54,38,.6);transform:scale(var(--s,1));box-shadow:0 0 0 0 rgba(255,179,71,0)}
 .beat.hot{background:var(--ocre)}
 .elan{display:grid;gap:3px}
+#scene.vivid{filter:saturate(1.12) contrast(1.06)}
 .hstats{display:grid;gap:3px;width:max-content;background:rgba(12,54,38,.55);border-radius:12px;padding:5px 9px}
 .stat{display:grid;grid-template-columns:62px 112px;align-items:center;gap:6px}
 .stat b{font-weight:400;font-size:13px;letter-spacing:.03em;text-shadow:0 1px 0 rgba(0,0,0,.4)}
@@ -359,8 +360,8 @@ if (isTouch) document.body.classList.add('touchmode');
 
 /* ================= Profil local, ânes, peintures, circuits, défis ================= */
 const DONKEYS = {
-  placide: { nom: 'Douba', name: 'Placide', coat: '#8e8780', price: 0, st: { vitesse: 3, acceleration: 3, stabilite: 4, endurance: 3, maniabilite: 3 }, mood: { cap: 0.5, irr: 0.8 }, desc: 'Peu de caprices, allure moyenne. Idéal pour débuter.' },
-  peureux: { nom: 'Babi', name: 'Peureux', coat: '#b3aaa0', price: 300, st: { vitesse: 3, acceleration: 4, stabilite: 2, endurance: 3, maniabilite: 5 }, mood: { cap: 1, irr: 1.8 }, desc: 'Très maniable, mais les chocs et la boue l\'agacent vite.' },
+  placide: { nom: 'Douba', name: 'Placide', coat: '#6f6862', price: 0, st: { vitesse: 3, acceleration: 3, stabilite: 4, endurance: 3, maniabilite: 3 }, mood: { cap: 0.5, irr: 0.8 }, desc: 'Peu de caprices, allure moyenne. Idéal pour débuter.' },
+  peureux: { nom: 'Babi', name: 'Peureux', coat: '#958b82', price: 300, st: { vitesse: 3, acceleration: 4, stabilite: 2, endurance: 3, maniabilite: 5 }, mood: { cap: 1, irr: 1.8 }, desc: 'Très maniable, mais les chocs et la boue l\'agacent vite.' },
   gourmand: { nom: 'Bocar', name: 'Gourmand', coat: '#7a5a43', price: 350, st: { vitesse: 4, acceleration: 3, stabilite: 3, endurance: 3, maniabilite: 3 }, mood: { cap: 1, irr: 1, hay: 2 }, desc: 'Le foin lui donne deux fois plus d\'élan.' },
   tetu: { nom: 'Grand Laye', name: 'Têtu endurant', coat: '#5a524d', price: 450, st: { vitesse: 4, acceleration: 2, stabilite: 5, endurance: 5, maniabilite: 3 }, mood: { cap: 1, irr: 0.9, early: true }, desc: 'Capricieux au départ, très stable ensuite, fort au dernier tour.' },
   fougueux: { nom: 'The King', name: 'Fougueux', coat: '#3f3833', price: 600, st: { vitesse: 5, acceleration: 5, stabilite: 2, endurance: 2, maniabilite: 3 }, mood: { cap: 2, irr: 1.3 }, desc: 'Très rapide mais s\'agace souvent. Pour les experts.' },
@@ -436,7 +437,7 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
 let quality = PROF.settings.q;
 const Q = { leger: { pr: 1, shadow: 0, grass: 250 }, moyen: { pr: 1.3, shadow: 1024, grass: 900 }, haut: { pr: 2, shadow: 2048, grass: 1800 } };
 function applyQuality() {
-  const q = Q[quality];
+  const q = Q[quality]; canvas.classList.toggle('vivid', quality !== 'leger');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
   const on = q.shadow > 0;
   if (renderer.shadowMap.enabled !== on || (on && sun.shadow.mapSize.x !== q.shadow)) {
@@ -462,7 +463,7 @@ function specks(g, w, h, n, cols, rmax = 2.2, amin = 0.08, amax = 0.3) {
 const groundDetail = (() => { const [c, g] = cv(256, 256); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); specks(g, 256, 256, 3000, ['#b8a890', '#fffaf0', '#9c8a70', '#d8cbb4']); return toTex(c, [260, 260]); })();
 function roadTex(style) {
   const [c, g] = cv(256, 512);
-  const S = { lat: ['#a9502c', ['#8a3c1e', '#c26a40', '#7a3418', '#d47a4a'], '#b8643a'], terre: ['#c4733c', ['#a3582a', '#d98f58', '#8e4a22', '#e0a06a'], '#d99a62'], sable: ['#cf8c56', ['#b4703e', '#e2a874', '#a15f30', '#ebbb8a'], '#e0ab76'] }[style];
+  const S = { lat: ['#b0603a', ['#8e4826', '#c97a4e', '#7e3e20', '#d68c5c'], '#c07450'], terre: ['#c38d5c', ['#a8703f', '#d9a774', '#94603a', '#e2b486'], '#d4a272'], sable: ['#cf8c56', ['#b4703e', '#e2a874', '#a15f30', '#ebbb8a'], '#e0ab76'] }[style];
   g.fillStyle = S[0]; g.fillRect(0, 0, 256, 512);
   specks(g, 256, 512, 5000, S[1], 1.8, 0.1, 0.4);
   for (let i = 0; i < 10; i++) { g.fillStyle = S[1][i % 3]; g.globalAlpha = 0.25; g.beginPath(); g.ellipse(40 + Math.random() * 176, Math.random() * 512, 10 + Math.random() * 26, 20 + Math.random() * 50, 0, 0, TAU); g.fill(); }
@@ -477,8 +478,9 @@ function shoulderTex(color) { const [c, g] = cv(64, 4); const gr = g.createLinea
 const PX = 24;
 function facadeTex(kind, wM, hM, sign) {
   const W = Math.round(wM * PX), H = Math.round(hM * PX), [c, g] = cv(W, H), m = v => v * PX;
-  g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, W, H);
-  specks(g, W, H, W * H / 60, ['#d9d0c0', '#ffffff', '#c9bfae'], 1.6, 0.1, 0.35);
+  const wall = pick(['#e6c79c', '#dcb487', '#ead5b0', '#d2a676', '#f0dfc2', '#c99a6a']); g.fillStyle = wall; g.fillRect(0, 0, W, H);
+  specks(g, W, H, W * H / 40, ['#b98a5a', '#f4e4c8', '#a87a4c', '#e0c49a'], 1.8, 0.1, 0.35);
+  g.strokeStyle = 'rgba(110,70,35,.25)'; g.lineWidth = 1.2; for (let i = 0; i < W * H / 2500; i++) { let x = Math.random() * W, y = Math.random() * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (Math.random() - 0.5) * 14; y += Math.random() * 10; g.lineTo(x, y); } g.stroke(); }
   for (let i = 0; i < W / 10; i++) { g.fillStyle = 'rgba(120,100,80,.06)'; g.fillRect(Math.random() * W, 0, 2 + Math.random() * 5, Math.random() * H * 0.6); }
   const grime = g.createLinearGradient(0, H, 0, H - m(1.3)); grime.addColorStop(0, 'rgba(150,110,70,.45)'); grime.addColorStop(1, 'rgba(150,110,70,0)'); g.fillStyle = grime; g.fillRect(0, H - m(1.3), W, m(1.3));
   g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, 0, W, m(0.35));
@@ -678,6 +680,21 @@ function buildModels() {
   MODELS.sack = bake([[SP(0.24, 1), '#d8cdb4', MX(0, 0.2, 0, 0, 0, 0, 1, 0.75, 1.2)], [CY(0.06, 0.08, 0.12, 6), '#c9bd9f', MX(0, 0.42, 0)]]);
   MODELS.can = bake([[BX(0.32, 0.42, 0.2), '#f2c230', MX(0, 0.21, 0)], [BX(0.1, 0.07, 0.06), '#e0a020', MX(0.08, 0.46, 0)]]);
   MODELS.ronier = MODELS.palm;
+  { const tent = (roof, stripe, goods) => { const P2 = [];
+      for (const [x, z] of [[-2, -1.4], [2, -1.4], [-2, 1.4], [2, 1.4]]) P2.push([CY(0.05, 0.05, 2.5, 5), '#7a5a3a', MX(x, 1.25, z)]);
+      for (const sd of [1, -1]) { P2.push([BX(4.5, 0.06, 1.75), roof, MX(0, 2.72, sd * 0.78, sd * 0.42, 0, 0)]); for (let k = -2; k <= 2; k++) P2.push([BX(0.42, 0.065, 1.76), stripe, MX(k * 0.9, 2.725, sd * 0.78, sd * 0.42, 0, 0)]); }
+      P2.push([BX(3.2, 0.12, 1.1), '#8a6a44', MX(0, 0.85, 0.3)], [BX(3.0, 0.8, 0.9), '#6b4a2f', MX(0, 0.4, 0.3)]);
+      for (let k = 0; k < 9; k++) P2.push([SP(0.16, 1), goods[k % goods.length], MX(-1.3 + (k % 5) * 0.62, 1.04, 0.05 + Math.floor(k / 5) * 0.4)]);
+      return bake(P2); };
+    MODELS.tents = [tent('#f4efe2', '#d2382c', ['#f08a24', '#d23b2a', '#7fae3a']), tent('#f4efe2', '#2b6fae', ['#f2c230', '#e07a1f', '#9a3b8f']), tent('#e9d8b4', '#1f8f3a', ['#d23b2a', '#7fae3a', '#f2c230']), tent('#d2382c', '#f2c230', ['#f08a24', '#7fae3a', '#f4efe2'])]; }
+  { const sand = '#e9d4a8', trim = '#2f8f5a', dark = '#b89a6a', P2 = [];
+    P2.push([BX(14, 6.5, 11), sand, MX(0, 3.25, 0)], [BX(14.4, 0.5, 11.4), trim, MX(0, 6.6, 0)], [SP(3.6, 2), trim, MX(0, 7.2, 0, 0, 0, 0, 1, 0.85, 1)], [CY(0.05, 0.08, 1.6, 4), '#d9b84a', MX(0, 11.2, 0)]);
+    for (let k = -2; k <= 2; k++) P2.push([BX(1.0, 2.4, 0.1), dark, MX(k * 2.6, 2.4, 5.52)], [CY(0.5, 0.5, 0.1, 10, 1, false, 0, Math.PI), dark, MX(k * 2.6, 3.6, 5.52, Math.PI / 2, 0, 0)]);
+    const mx = 8.6; P2.push([BX(3.4, 5, 3.4), sand, MX(mx, 2.5, -3)], [CY(1.15, 1.3, 12, 10), sand, MX(mx, 11, -3)], [CY(1.7, 1.7, 0.4, 12), trim, MX(mx, 17.2, -3)], [CY(0.9, 1.0, 3.2, 10), sand, MX(mx, 18.9, -3)], [CY(1.25, 1.25, 0.32, 12), trim, MX(mx, 20.6, -3)], [CY(0.62, 0.7, 1.6, 10), sand, MX(mx, 21.5, -3)], [SP(0.8, 2), trim, MX(mx, 22.4, -3, 0, 0, 0, 1, 1.15, 1)], [CY(0.04, 0.06, 1.8, 4), '#d9b84a', MX(mx, 23.9, -3)]);
+    for (let k = 0; k < 3; k++) P2.push([BX(0.35, 1.1, 0.08), '#4a3a2a', MX(mx, 8 + k * 3.2, -1.66)]);
+    MODELS.mosque = bake(P2); }
+  MODELS.bale = bake([[BX(1.15, 0.55, 0.62), '#d9b85c', null], [BX(1.17, 0.5, 0.57), '#c9a548', null], [BX(0.03, 0.57, 0.64), '#8a6a2a', MX(-0.3, 0, 0)], [BX(0.03, 0.57, 0.64), '#8a6a2a', MX(0.3, 0, 0)], [BX(1.1, 0.06, 0.6), '#e6c873', MX(0, 0.27, 0)]]);
+  MODELS.blade = bake(Array.from({ length: 6 }, (_, k) => [CY(0.0, 0.035, 0.38 + (k % 3) * 0.1, 3), '#ffffff', MX(Math.cos(k * 1.9) * 0.08, 0.2, Math.sin(k * 1.9) * 0.08, Math.sin(k * 2.3) * 0.35, 0, Math.cos(k * 1.7) * 0.35)]));
   MODELS.pole = bake([[CY(0.11, 0.15, 8, 7), '#6b5440', MX(0, 4, 0)], [BX(1.6, 0.12, 0.12), '#5a4632', MX(0, 7.6, 0)], [CY(0.05, 0.05, 0.12, 5), '#d8d8d0', MX(-0.6, 7.7, 0)], [CY(0.05, 0.05, 0.12, 5), '#d8d8d0', MX(0.6, 7.7, 0)]]);
   MODELS.bucket = bake([[CY(0.42, 0.32, 0.6, 12), '#4f86b0', MX(0, 0, 0)], [CY(0.39, 0.39, 0.04, 12), '#8fdcf4', MX(0, 0.27, 0)], [new THREE.TorusGeometry(0.4, 0.03, 4, 12, Math.PI), '#9aa3a8', MX(0, 0.3, 0)]]);
   MODELS.bale = bake([[BX(1.3, 0.62, 0.85), '#e2bf62', MX(0, 0.31, 0)], [BX(1.32, 0.05, 0.87), '#b89640', MX(0, 0.2, 0)], [BX(1.32, 0.05, 0.87), '#b89640', MX(0, 0.44, 0)]]);
@@ -829,7 +846,7 @@ const stars = (() => { const n = 700, pos = new Float32Array(n * 3); for (let i 
 const rain = (() => { const n = 1400, pos = new Float32Array(n * 6); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd8e2ea, transparent: true, opacity: 0.45 })); m.frustumCulled = false; m.visible = false; scene.add(m); const drops = Array.from({ length: n }, () => ({ x: (Math.random() - 0.5) * 80, y: Math.random() * 30, z: (Math.random() - 0.5) * 80 })); return { m, drops }; })();
 const lantern = new THREE.PointLight(0xffc878, 0, 26, 2); scene.add(lantern);
 function applyMoment(key) {
-  const M = MOMENTS[key] || MOMENTS.jour, base = { sky: cfg.sky, sun: cfg.sun, si: 2.3, dir: [-0.5, 0.6, 0.62], hemi: cfg.hemi, hi: 0.62, fog: [cfg.fog, 140, 720], exp: 1.06 };
+  const M = MOMENTS[key] || MOMENTS.jour, base = { sky: cfg.sky, sun: cfg.sun, si: 2.6, dir: [-0.5, 0.6, 0.62], hemi: cfg.hemi, hi: 0.66, fog: [cfg.fog, 160, 760], exp: 1.12 };
   const v = Object.assign({}, base, M.sky ? M : {});
   skyMat.uniforms.top.value = C(v.sky[0]); skyMat.uniforms.hor.value = C(v.sky[1]); skyMat.uniforms.bot.value = C(v.sky[2]);
   SUN_DIR.set(...v.dir).normalize(); skyMat.uniforms.sunDir.value.copy(SUN_DIR); skyMat.uniforms.sunCol.value = C(M.night ? '#c8d4ff' : '#fff4dc');
@@ -938,41 +955,33 @@ function buildCity(cid) {
     for (let i = 0; i < N; i++) for (const o of [0, 2]) { const a2 = 4 * i + o, b2 = a2 + 1, c2 = a2 + 4, d2 = a2 + 5; sind.push(a2, c2, b2, b2, c2, d2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2)); sg.setIndex(sind); sg.computeVertexNormals();
     const sh = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: shoulderTex(cfg.shoulder), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); sh.receiveShadow = true; world.add(sh);
-    // bordures rouges et blanches : elles marquent nettement la limite de la piste
     const cpos = [], ccol = [], cind = [], red = C('#c8302a'), white = C('#f4efe2'), line = C('#fbf6ec'), stripe = Math.max(1, Math.round(3 / SEG));
     const quad = (i, a, b, y, col) => { const j = (i + 1) % N, n0 = cpos.length / 3; for (const k of [i, j]) { const p = P[k], n = NR[k]; cpos.push(p.x + n.x * a, y, p.z + n.z * a, p.x + n.x * b, y, p.z + n.z * b); for (let t = 0; t < 2; t++) ccol.push(col.r, col.g, col.b); } cind.push(n0, n0 + 2, n0 + 1, n0 + 1, n0 + 2, n0 + 3); };
-    for (let i = 0; i < N; i++) { const col = Math.floor(i / stripe) % 2 ? white : red; for (const s of [1, -1]) { quad(i, s * (HALF - 0.2), s * (HALF + CURB), 0.07, col); quad(i, s * (HALF - 0.75), s * (HALF - 0.45), 0.06, line); } }
+    // bas-côtés : talus de terre sombre puis bande d'herbe, comme une piste de village
+    const berm = C('#7a4a28'), gA = C('#5f8a32'), gB = C('#86a043'), gC = C('#a7a24c'), gcol = new THREE.Color();
+    for (let i = 0; i < N; i++) for (const s of [1, -1]) { const n1 = noise2(i * 0.09 + (s > 0 ? 0 : 40), 3.1), n2 = noise2(i * 0.31 + 7, s * 2.3);
+      quad(i, s * (HALF - 0.35), s * (HALF + 0.15), 0.065, berm.clone().multiplyScalar(0.9 + n2 * 0.2));
+      gcol.copy(gA).lerp(gB, n1).lerp(gC, sstep(0.55, 0.9, n2) * 0.6); quad(i, s * (HALF + 0.1), s * (HALF + CURB + 0.9 + n1 * 1.2), 0.07, gcol); }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(ccol, 3)); cg.setIndex(cind); cg.computeVertexNormals();
     const curb = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); curb.receiveShadow = true; world.add(curb); }
   const placed = []; let schoolFlag = null;
-  { // tribune couverte et public assis, face à la ligne d'arrivée
-    const SKIN2 = ['#3b2416', '#4a2e1e', '#5a3a26', '#6b4630', '#2f1d12'], SHIRTS2 = ['#d2382c', '#2b6fae', '#f2c230', '#1f8f3a', '#f4efe2', '#e07a1f', '#8a3b6f', '#14a37f', '#fbf6ec', '#c8432f'];
-    const LEN = 46, rows = quality === 'leger' ? 4 : 6, gap = quality === 'leger' ? 1.0 : 0.72;
-    const sideOK = sd => { for (let k = -4; k <= 4; k++) { const i = Math.round(k * (LEN / 8) / SEG); for (const d of [16, 22, 28]) { const c = at(i, sd * d); if (minTrackDist(c.x, c.z) < d - 2.5 || coastS(c.x, c.z) > -18) return false; } } return true; };
-    for (const sd of [1, -1]) { if (!sideOK(sd)) continue;
-      const g = new THREE.Group(), c = at(4, sd * 16.5); g.position.set(c.x, 0, c.z); g.rotation.y = ANG[4]; const ox = -sd;
-      const conc = L('#cfc6b6'), seat = L(sd > 0 ? '#1f6f9e' : '#1f8f3a'), roofM = L('#f4efe2', { side: THREE.DoubleSide }), trim = L('#14513a'), post = L('#8a8f93');
-      for (let k = 0; k < rows; k++) { const st = new THREE.Mesh(BX(1.6, 0.6 * (k + 1), LEN), conc); st.position.set(ox * (0.8 + k * 1.6), 0.3 * (k + 1), 0); st.castShadow = st.receiveShadow = true; g.add(st);
-        const sb = new THREE.Mesh(BX(0.5, 0.12, LEN - 0.4), seat); sb.position.set(ox * (0.45 + k * 1.6), 0.6 * (k + 1) + 0.06, 0); g.add(sb); }
-      const back = new THREE.Mesh(BX(0.4, 0.6 * rows + 3.4, LEN), conc); back.position.set(ox * (rows * 1.6 + 0.2), (0.6 * rows + 3.4) / 2, 0); back.castShadow = true; g.add(back);
-      const roof = new THREE.Mesh(BX(rows * 1.6 + 2.4, 0.15, LEN + 1), roofM); roof.position.set(ox * (rows * 1.6 / 2), 0.6 * rows + 3.4, 0); roof.rotation.z = ox * 0.08; roof.castShadow = true; g.add(roof);
-      const edge = new THREE.Mesh(BX(0.25, 0.5, LEN + 1), trim); edge.position.set(ox * -1.0, 0.6 * rows + 3.2, 0); g.add(edge);
-      for (let z = -LEN / 2 + 1; z <= LEN / 2 - 1; z += 7.5) { const p = new THREE.Mesh(CY(0.12, 0.14, 0.6 * rows + 3.2, 8), post); p.position.set(ox * -0.9, (0.6 * rows + 3.2) / 2, z); p.castShadow = true; g.add(p); }
-      // spectateurs assis : corps (bras le long du corps ou levés) et tête
-      const spots = [];
-      for (let k = 0; k < rows; k++) for (let z = -LEN / 2 + 0.6; z < LEN / 2 - 0.4; z += gap) if (rnd() < 0.86) spots.push([ox * (0.75 + k * 1.6), 0.6 * (k + 1), z + (rnd() - 0.5) * 0.15, rnd() < 0.3]);
-      const bodyD = bake([[CY(0.16, 0.19, 0.5, 10), '#ffffff', MX(0, 0.4, 0, 0, 0, 0, 1, 1, 0.75)], [CY(0.06, 0.06, 0.4, 8), '#ffffff', MX(-0.19, 0.4, 0.05, 0.3, 0, 0.1)], [CY(0.06, 0.06, 0.4, 8), '#ffffff', MX(0.19, 0.4, 0.05, 0.3, 0, -0.1)], [BX(0.32, 0.14, 0.42), '#3a3330', MX(0, 0.1, 0.16)]]);
-      const bodyU = bake([[CY(0.16, 0.19, 0.5, 10), '#ffffff', MX(0, 0.4, 0, 0, 0, 0, 1, 1, 0.75)], [CY(0.06, 0.05, 0.5, 8), '#ffffff', MX(-0.25, 0.82, 0, 0, 0, -0.35)], [CY(0.06, 0.05, 0.5, 8), '#ffffff', MX(0.25, 0.82, 0, 0, 0, 0.35)], [BX(0.32, 0.14, 0.42), '#3a3330', MX(0, 0.1, 0.16)]]);
-      const headG = bake([[CY(0.045, 0.05, 0.1, 8), '#ffffff', MX(0, 0.69, 0)], [new THREE.SphereGeometry(0.105, 12, 9), '#ffffff', MX(0, 0.82, 0, 0, 0, 0, 0.9, 1.12, 1)], [SP(0.024, 1), '#ffffff', MX(0, 0.81, 0.1)], [SP(0.012, 1), '#141010', MX(-0.034, 0.845, 0.093)], [SP(0.012, 1), '#141010', MX(0.034, 0.845, 0.093)]]);
-      const up = spots.filter(p => p[3]), down = spots.filter(p => !p[3]);
-      const mkI = (geo, n) => { const im = new THREE.InstancedMesh(geo, vmatC, Math.max(1, n)); im.castShadow = true; g.add(im); return im; };
-      const iD = mkI(bodyD, down.length), iU = mkI(bodyU, up.length), iH = mkI(headG, spots.length), d = new THREE.Object3D(), col = new THREE.Color();
-      const ry = -ox * Math.PI / 2;
-      [[iD, down], [iU, up]].forEach(([im, list]) => list.forEach((p, n) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, ry + (rnd() - 0.5) * 0.3, 0); const sc = 0.92 + rnd() * 0.16; d.scale.set(sc, sc, sc); d.updateMatrix(); im.setMatrixAt(n, d.matrix); im.setColorAt(n, col.copy(C(SHIRTS2[Math.floor(rnd() * SHIRTS2.length)]))); }));
-      spots.forEach((p, n) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, ry + (rnd() - 0.5) * 0.6, 0); d.scale.setScalar(1); d.updateMatrix(); iH.setMatrixAt(n, d.matrix); iH.setColorAt(n, col.copy(C(SKIN2[Math.floor(rnd() * SKIN2.length)]))); });
-      world.add(g); g.updateMatrixWorld(true);
-      for (let z = -LEN / 2; z <= LEN / 2; z += 6) { const w = new V3(ox * 5, 0, z).applyMatrix4(g.matrixWorld); placed.push({ x: w.x, z: w.z, r: 8 }); }
-    }
+  { // village de l'arrivée : étals sous tentes, minaret, bottes de foin, touffes d'herbe
+    const isFree = (x, z, r) => !placed.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r);
+    const ok = (x, z, d) => minTrackDist(x, z) > d && coastS(x, z) < -10 && !blocked(x, z);
+    const idx = m => ((Math.round(m / SEG) % N) + N) % N;
+    // tentes de marché
+    const tentM = MODELS.tents, tents = tentM.map(() => []);
+    for (let mm = -44; mm <= 44; mm += 8.5) for (const sd of [1, -1]) { if (rnd() < 0.35) continue; const i = idx(mm), c = at(i, sd * (WALLS[i] + 6 + rnd() * 2.5)); if (!ok(c.x, c.z, WALLS[i] + 4) || !isFree(c.x, c.z, 3)) continue; tents[Math.floor(rnd() * tents.length)].push([c.x, c.z, ANG[i] + (rnd() - 0.5) * 0.2]); placed.push({ x: c.x, z: c.z, r: 3 }); }
+    tents.forEach((list, k) => { if (!list.length) return; const im = new THREE.InstancedMesh(tentM[k], vmat, list.length), d = new THREE.Object3D(); list.forEach(([x, z, ry], n) => { d.position.set(x, height(x, z), z); d.rotation.set(0, ry, 0); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = im.receiveShadow = true; world.add(im); });
+    // minaret et mosquée derrière l'arrivée
+    for (const [mm, sd, dd] of [[34, 1, 42], [34, -1, 42], [-30, 1, 48], [-30, -1, 48], [60, 1, 55]]) { const i = idx(mm), c = at(i, sd * dd); if (!ok(c.x, c.z, 24) || !isFree(c.x, c.z, 10)) continue;
+      const mq = new THREE.Mesh(MODELS.mosque, vmat); mq.position.set(c.x, height(c.x, c.z), c.z); mq.rotation.y = ANG[i] + (sd > 0 ? 0 : Math.PI); mq.castShadow = mq.receiveShadow = true; world.add(mq); placed.push({ x: c.x, z: c.z, r: 10 }); break; }
+    // bottes de foin le long des barrières
+    { const hay = []; for (let i = 0; i < N; i += 1) { if (rnd() > (i < 40 || i > N - 40 ? 0.12 : 0.035)) continue; const sd = rnd() < 0.5 ? 1 : -1, c = at(i, sd * (WALLS[i] + 0.9)); if (!ok(c.x, c.z, WALLS[i] + 0.3)) continue; const nb = 1 + Math.floor(rnd() * 3); for (let b = 0; b < nb; b++) { const f = new V3(Math.sin(ANG[i]), 0, Math.cos(ANG[i])); hay.push([c.x + f.x * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), (b === 2 ? 0.83 : 0.28), c.z + f.z * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), ANG[i] + Math.PI / 2 + (rnd() - 0.5) * 0.2]); } placed.push({ x: c.x, z: c.z, r: 1.6 }); }
+      if (hay.length) { const im = new THREE.InstancedMesh(MODELS.bale, vmat, hay.length), d = new THREE.Object3D(); hay.forEach(([x, y, z, ry], n) => { d.position.set(x, height(x, z) + y, z); d.rotation.set(0, ry, 0); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = true; world.add(im); } }
+    // touffes d'herbe sur les bas-côtés
+    { const tf = [], step = quality === 'leger' ? 2.4 : 1.1; for (let m2 = 0; m2 < TLEN; m2 += step) { const i = Math.floor(m2 / SEG) % N; for (const sd of [1, -1]) { if (rnd() < 0.3) continue; const c = at(i, sd * (HALF + 0.3 + rnd() * (CURB + 2.6))); tf.push([c.x, c.z, rnd() * TAU, 0.6 + rnd() * 0.9]); } }
+      const im = new THREE.InstancedMesh(MODELS.blade, vmatC, tf.length), d = new THREE.Object3D(), col = new THREE.Color(); tf.forEach(([x, z, ry, sc], n) => { d.position.set(x, height(x, z), z); d.rotation.set(0, ry, 0); d.scale.set(sc, sc * (0.8 + rnd() * 0.6), sc); d.updateMatrix(); im.setMatrixAt(n, d.matrix); im.setColorAt(n, col.copy(C(pick(['#5c8a2e', '#76a03a', '#8fa844', '#a8a04a', '#6a9436'])))); }); world.add(im); }
   }
   // ligne de départ et arche
   { const [c, g] = cv(128, 16); for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? '#2b1d12' : '#fbf6ec'; g.fillRect(x * 8, y * 8, 8, 8); }
@@ -1170,12 +1179,12 @@ const WAX = (() => {
 WAX.forEach(m => { m.userData.keep = true; });
 function buildFans() {
   const SKIN = ['#3b2416', '#4a2e1e', '#5a3a26', '#6b4630', '#2f1d12', '#553420'];
-  const cap = { leger: 170, moyen: 300, haut: 420 }[quality];
+  const cap = { leger: 200, moyen: 420, haut: 600 }[quality];
   const list = [];
   const person = (p, ry, cheer, row) => { if (list.length >= cap) return; const kid = rnd() < 0.18, woman = !kid && rnd() < 0.5;
     list.push({ p, ry, cheer, ph: rnd() * TAU, h: kid ? 0.62 + rnd() * 0.12 : 0.92 + rnd() * 0.16, w: kid ? 0.8 : 0.9 + rnd() * 0.25, wax: Math.floor(rnd() * WAX.length), tint: pick(['#ffffff', '#ffffff', '#f2ece0', '#e8e0d0']), skin: pick(SKIN), wrap: woman ? pick(['#d2382c', '#f2c230', '#2b6fae', '#14a37f', '#e8609a', '#f08a24', '#7a4fc8']) : null, hair: !woman, legs: woman ? null : pick(['#2b2b2b', '#3a3330', '#f4efe2', '#5a4a3a']), clap: rnd() < 0.55, row: row || 0, sway: 0.6 + rnd() * 0.8 }); };
   const add = (i, s) => { const k = ((i % N) + N) % N; for (let row = 0; row < 3; row++) { if (row > 0 && rnd() < 0.35) continue; const c = at(k, s * (WALLS[k] + 1.3 + row * 0.85 + rnd() * 0.4)); c.x += (rnd() - 0.5) * 0.6; c.z += (rnd() - 0.5) * 0.6; if (minTrackDist(c.x, c.z) < WALLS[k] + 0.8) continue; person(c, ANG[k] + (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.5, true, row); } };
-  for (let i = -38; i <= 38; i += 1.6) for (const s of [-1, 1]) if (rnd() < 0.8) add(Math.round(i), s);
+  for (let i = -38; i <= 38; i += 1.0) for (const s of [-1, 1]) if (rnd() < 0.85) add(Math.round(i), s);
   for (const [a, b] of FANZ.slice(1)) for (let i = a; i < b; i += 1.8) for (const s of [-1, 1]) if (rnd() < 0.6) add(Math.round(i), s);
   if (cfg.quay) for (let k = 0; k < 50; k++) { const z = cfg.denseZ[0] + 10 + rnd() * (cfg.denseZ[1] - cfg.denseZ[0] - 20), x = coastX(z) - 2 - rnd() * 26; if (minTrackDist(x, z) < WALL + 2 || blocked(x, z)) continue; person(new V3(x, height(x, z), z), rnd() * TAU, false, 0); }
   const n = Math.max(1, list.length), col = new THREE.Color();
@@ -1258,11 +1267,11 @@ function buildItems() {
 /* ================= Attelages ================= */
 const PAINT = [
   null,
-  { c: '#d2382c', label: 'Cech', short: 'Cech', coat: '#7a5a43', shirt: '#d2382c', stick: '#fbf6ec', toc: 0.85, scheme: 'carrapide', hat: 'casque', prof: 'fougueux' },
-  { c: '#2b6fae', label: 'Djo', short: 'Djo', coat: '#5a524d', shirt: '#2b6fae', stick: '#c8432f', toc: 1.15, scheme: 'senegal', hat: 'casque', prof: 'placide' },
-  { c: '#e0b23a', label: 'Diop Guinar', short: 'Diop Guinar', coat: '#b3aaa0', shirt: '#f2c230', stick: '#14513a', toc: 0.95, scheme: 'ocre', hat: 'bonnet', prof: 'tetu' },
+  { c: '#d2382c', label: 'Cech', short: 'Cech', coat: '#7a5a43', shirt: '#d2382c', stick: '#fbf6ec', toc: 0.85, scheme: 'carrapide', hat: 'paille', prof: 'fougueux' },
+  { c: '#2b6fae', label: 'Djo', short: 'Djo', coat: '#5a524d', shirt: '#2b6fae', stick: '#c8432f', toc: 1.15, scheme: 'senegal', hat: 'casquette', prof: 'placide' },
+  { c: '#e0b23a', label: 'Diop Guinar', short: 'Diop Guinar', coat: '#9c9188', shirt: '#f2c230', stick: '#14513a', toc: 0.95, scheme: 'ocre', hat: 'bonnet', prof: 'tetu' },
   { c: '#8a3b6f', label: 'Nioumou', short: 'Nioumou', coat: '#9c8b7a', shirt: '#8a3b6f', stick: '#e0b23a', toc: 1.25, scheme: 'wax', hat: 'paille', prof: 'gourmand' },
-  { c: '#e07a1f', label: 'Ngaala', short: 'Ngaala', coat: '#6e6661', shirt: '#e07a1f', stick: '#2b5a8a', toc: 0.9, scheme: 'nuit', hat: 'casque', prof: 'peureux' },
+  { c: '#e07a1f', label: 'Ngaala', short: 'Ngaala', coat: '#6e6661', shirt: '#e07a1f', stick: '#2b5a8a', toc: 0.9, scheme: 'nuit', hat: 'casquette', prof: 'peureux' },
 ];
 function playerPaint() { return { c: PROF.shirt === '#f4efe2' ? '#1f8f3a' : PROF.shirt, label: DONKEYS[PROF.donkey].nom + ' (vous)', short: DONKEYS[PROF.donkey].nom, coat: DONKEYS[PROF.donkey].coat, shirt: PROF.shirt, stick: PROF.stickTip, toc: 1.0, scheme: PROF.paint, hat: PROF.hat, prof: PROF.donkey }; }
 function kFor(profKey, up) {
@@ -1279,11 +1288,11 @@ function jerseyTex(paint) {
   const [c, g] = cv(512, 256); g.fillStyle = paint.shirt; g.fillRect(0, 0, 512, 256);
   const col = new THREE.Color(paint.shirt), lum = col.r * 0.3 + col.g * 0.59 + col.b * 0.11, ink = lum > 0.6 ? '#2b1d12' : '#fbf6ec';
   g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, 512, 14); g.fillRect(0, 242, 512, 14);
-  g.fillStyle = '#fbf6ec'; for (const x of [118, 378]) { g.fillRect(x, 0, 16, 256); } g.fillRect(0, 70, 70, 18); g.fillRect(442, 70, 70, 18); g.fillStyle = 'rgba(0,0,0,.18)'; for (const x of [134, 362]) g.fillRect(x, 0, 6, 256);
+  { const fx = 212, fy = 52, fw = 88, fh = 58; g.fillStyle = '#fbf6ec'; g.fillRect(fx - 4, fy - 4, fw + 8, fh + 8); [['#1f8f3a', 0], ['#f2c230', 1], ['#d2382c', 2]].forEach(([c2, k]) => { g.fillStyle = c2; g.fillRect(fx + k * fw / 3, fy, fw / 3 + 0.5, fh); }); g.fillStyle = '#1f8f3a'; g.font = '30px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', fx + fw / 2, fy + fh / 2 + 2); }
   const name = (paint.short || '').toUpperCase(); let fz = 64; g.textAlign = 'center'; g.textBaseline = 'middle';
   do { g.font = fz + 'px "Lilita One","Arial Black",sans-serif'; fz -= 2; } while (g.measureText(name).width > 210 && fz > 18);
-  g.lineWidth = 6; g.strokeStyle = lum > 0.6 ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.35)'; g.strokeText(name, 256, 150); g.fillStyle = ink; g.fillText(name, 256, 150);
-  g.fillStyle = ink; g.globalAlpha = 0.9; g.font = '30px "Lilita One","Arial Black",sans-serif'; g.fillText('★', 256, 205); g.globalAlpha = 1;
+  g.lineWidth = 6; g.strokeStyle = lum > 0.6 ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.35)'; g.strokeText(name, 256, 162); g.fillStyle = ink; g.fillText(name, 256, 162);
+  g.fillStyle = ink; g.globalAlpha = 0.9; g.font = '30px "Lilita One","Arial Black",sans-serif'; g.fillText('★', 256, 214); g.globalAlpha = 1;
   return toTex(c);
 }
 const REV = c => [c[0], ...c.slice(1).reverse()];
@@ -1430,7 +1439,7 @@ const player = racers[0];
 
 /* ================= Poussière et éclats ================= */
 const dust = [];
-for (let i = 0; i < 180; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xd9b27a, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); dust.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }); }
+for (let i = 0; i < 300; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xd9b27a, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); dust.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }); }
 let dustI = 0;
 const burstTex = (() => { const [c, g] = cv(128, 128); g.translate(64, 64); for (let k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.fillStyle = k % 2 ? '#fff6c8' : '#ffd23f'; g.beginPath(); g.moveTo(0, -8); g.lineTo(k % 2 ? 40 : 60, 0); g.lineTo(0, 8); g.fill(); } const gr = g.createRadialGradient(0, 0, 0, 0, 0, 26); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,230,140,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.fill(); return new THREE.CanvasTexture(c); })();
 const bursts = Array.from({ length: 8 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: burstTex, transparent: true, depthWrite: false, depthTest: false })); sp.visible = false; sp.renderOrder = 5; scene.add(sp); return { sp, t: 9 }; });
@@ -1779,7 +1788,7 @@ function stepRacer(r, c, dt) {
   if (sp > 6 && r.y <= 0 && camD < 70) {
     const z = zoneOf(r.idx);
     r.dustAcc += dt * (sp / 8) * (r.turboT > 0 ? 2.2 : 1) * (off ? 1.6 : 1) * (z === 'piste' ? 1.3 : 1);
-    while (r.dustAcc > 0.09) { r.dustAcc -= 0.09; const fx = Math.sin(r.heading), fz = Math.cos(r.heading), sd = Math.random() < 0.5 ? -1 : 1; puff(r.x - fx * 1.4 - fz * sd * 1.0, 0.35, r.z - fz * 1.4 + fx * sd * 1.0, r.mudT > 0 ? '#6b4a2f' : cfg.dust, 1); }
+    while (r.dustAcc > 0.06) { r.dustAcc -= 0.06; const fx = Math.sin(r.heading), fz = Math.cos(r.heading), sd = Math.random() < 0.5 ? -1 : 1; puff(r.x - fx * 1.4 - fz * sd * 1.0, 0.35, r.z - fz * 1.4 + fx * sd * 1.0, r.mudT > 0 ? '#6b4a2f' : cfg.dust, 1.5, 1.6); }
   }
 }
 function respawn(r) { const i = (r.idx + 2) % N, p = at(i, clamp(r.lat, -3, 3)); r.x = p.x; r.z = p.z; r.heading = ANG[i]; r.speed = 4; r.stuckT = 0; r.y = 0; r.vy = 0; updateProgress(r); if (r.isPlayer) toast('Remis en piste'); }
@@ -1922,7 +1931,7 @@ function drawMap() {
 }
 const MOODTXT = { calme: 'Calme', serein: 'Serein', motive: 'Motivé !', agace: 'S\'agace !', tetu: 'Têtu !', nervW: 'S\'énerve !', nerveux: 'Nerveux !', effraye: 'Effrayé !' };
 let lastMood = '', rankKey = '';
-const ICON = '<svg viewBox="0 0 64 64"><path d="M18 6c4 0 7 9 8 16h12c1-7 4-16 8-16 3 0 3 10 0 19 4 3 6 8 6 14 0 11-9 21-20 21S12 50 12 39c0-6 2-11 6-14-3-9-3-19 0-19z" fill="#fbf6ec"/><circle cx="25" cy="34" r="3.5" fill="#2a2420"/><circle cx="39" cy="34" r="3.5" fill="#2a2420"/></svg>';
+const ICON = '<svg viewBox="0 0 64 64"><g fill="#7d746d"><ellipse cx="19" cy="15" rx="5.5" ry="14" transform="rotate(-20 19 15)"/><ellipse cx="45" cy="15" rx="5.5" ry="14" transform="rotate(20 45 15)"/></g><g fill="#2e2622"><ellipse cx="19" cy="16" rx="2.4" ry="9" transform="rotate(-20 19 16)"/><ellipse cx="45" cy="16" rx="2.4" ry="9" transform="rotate(20 45 16)"/></g><path d="M17 31c0-8 7-13 15-13s15 5 15 13c0 6-3 9-4 15 0 9-5 15-11 15s-11-6-11-15c-1-6-4-9-4-15z" fill="#8a817a"/><path d="M27 19l5-5 5 5-5 6z" fill="#2e2622"/><ellipse cx="32" cy="50" rx="10.5" ry="10" fill="#e8dfd2"/><circle cx="24" cy="33" r="3.2" fill="#1c1714"/><circle cx="40" cy="33" r="3.2" fill="#1c1714"/><circle cx="25" cy="32" r="1" fill="#fff"/><circle cx="41" cy="32" r="1" fill="#fff"/><ellipse cx="28" cy="52" rx="1.8" ry="2.6" fill="#3a2f2a"/><ellipse cx="36" cy="52" rx="1.8" ry="2.6" fill="#3a2f2a"/></svg>';
 function updateHUD(dt) {
   const rk = ranking(), place = rk.indexOf(player) + 1; player.place = place;
   if (state === 'race' && place < lastPlace) { addElan(player, 0.15); say('depassement'); }
