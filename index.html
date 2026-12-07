@@ -360,6 +360,8 @@ body.tiltmode #tLeft,body.tiltmode #tRight{display:none!important}
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1360,6 +1362,69 @@ function sculpt(prof, seg = 18, colFn = null, sub = 4) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals(); return g;
 }
 const sstep2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/* ---- âne 3D réaliste (modèle glTF), avec l'âne dessiné en code en secours ---- */
+let DONKEY_GLB = null;
+function prepDonkey(g) {
+  // les allures avancent toutes seules dans le fichier (piste CG_01) : on garde l'âne sur place, attelé
+  for (const a of g.animations) if (/^(walk|trot|canter|gallop|sprint|jump)$/.test(a.name)) for (const t of a.tracks) if (t.name === 'CG_01.position') for (let i = 2; i < t.values.length; i += 3) t.values[i] = 0;
+  const sc = g.scene, idle = g.animations.find(a => a.name === 'idle');
+  if (idle) { const mx = new THREE.AnimationMixer(sc); mx.clipAction(idle).play(); mx.update(0.01); }
+  sc.updateMatrixWorld(true);
+  const wp = n => { const o = sc.getObjectByName(n); return o ? o.getWorldPosition(new V3()) : null; };
+  const pelvis = wp('Pelvis_02'), head = wp('Head_023'), hands = wp('L_Hand_018').add(wp('R_Hand_034')).multiplyScalar(0.5), toes = wp('L_Toe0_07').add(wp('R_Toe0_012')).multiplyScalar(0.5), withers = wp('Spine2_015');
+  // repère de l'âne mesuré dans sa pose animée : haut = sabots vers garrot, tête vers +z
+  const up = new V3(0, 1, 0), fw = head.clone().sub(pelvis); fw.addScaledVector(up, -fw.dot(up)).normalize(); const rt = new V3().crossVectors(up, fw).normalize();
+  const M = new THREE.Matrix4().makeBasis(rt, up, fw).transpose(), tr = v => v.clone().applyMatrix4(M);
+  const ground = Math.min(tr(toes).y, tr(hands).y) - 0.1;
+  const k = 1.62 / (tr(withers).y - ground);
+  return { g, M, k, ground, handZ: tr(hands).z, anims: Object.fromEntries(g.animations.map(a => [a.name, a])) };
+}
+function addGlbDonkey(P, paint) {
+  const D = DONKEY_GLB, inst = THREE.SkeletonUtils.clone(D.g.scene), holder = new THREE.Group();
+  inst.applyMatrix4(D.M); holder.add(inst); holder.scale.setScalar(D.k); holder.position.set(0, -D.ground * D.k + 0.02, 2.62 - D.handZ * D.k - 0.55);
+  P.donk.children.forEach(c => { if (!P.shafts.includes(c)) c.visible = false; }); P.donk.add(holder);
+  // pelage de chaque âne : teinte du modèle selon la robe choisie
+  const ref = C('#6f6862'), coat = C(paint.coat), tint = new THREE.Color(clamp(coat.r / ref.r, 0.45, 1.9), clamp(coat.g / ref.g, 0.45, 1.9), clamp(coat.b / ref.b, 0.45, 1.9));
+  inst.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = o.material.clone(); o.material.roughness = 0.92; o.material.metalness = 0; if (!/material_5|Eye/i.test(o.material.name + o.name)) o.material.color.copy(tint); });
+  const mixer = new THREE.AnimationMixer(inst), act = {};
+  for (const n of ['idle', 'walk', 'trot', 'canter', 'gallop', 'sprint', 'shake', 'neigh', 'jump', 'hit']) if (D.anims[n]) act[n] = mixer.clipAction(D.anims[n]);
+  act.idle.play(); mixer.update(0.01);
+  // harnais colorés accrochés aux os : ils suivent les mouvements de l'âne
+  P.root.updateMatrixWorld(true);
+  const bone = n => inst.getObjectByName(n), bp = n => P.donk.worldToLocal(bone(n).getWorldPosition(new V3()));
+  const hR = S('#c8302a', { roughness: 0.6 }), hY = S('#f2c230', { roughness: 0.55 }), hG = S('#1f8f3a', { roughness: 0.6 }), sph = new THREE.SphereGeometry(1, 10, 8);
+  const put = (boneName, geo, mat, pos, quat, sc) => { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); if (quat) m.quaternion.copy(quat); if (sc) m.scale.copy(sc); m.castShadow = true; P.donk.add(m); P.donk.updateMatrixWorld(true); bone(boneName).attach(m); return m; };
+  const n0 = bp('Neck_020'), n1 = bp('Neck1_021'), nd = n1.clone().sub(n0).normalize(), qn = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), nd);
+  [[hR, 0.0], [hY, 0.07], [hG, 0.14]].forEach(([m, d]) => put('Neck_020', new THREE.TorusGeometry(0.25, 0.045, 10, 24), m, n0.clone().addScaledVector(nd, d + 0.05), qn, new V3(0.85, 1.15, 1)));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, off = new V3(Math.sin(a) * 0.24, Math.cos(a) * 0.3, 0).applyQuaternion(qn); put('Neck_020', sph, [hR, hY, hG][i % 3], n0.clone().addScaledVector(nd, 0.07).add(off), null, new V3(0.04, 0.04, 0.04)); }
+  const s1 = bp('Spine1_014'), s2 = bp('Spine2_015'), back = s1.clone().lerp(s2, 0.3), blanket = new THREE.MeshStandardMaterial({ map: panelTex(paint.c, paint.scheme), roughness: 0.8 });
+  P.glbBack = back;
+  put('Spine1_014', BX(0.82, 0.05, 0.7), blanket, back.clone().add(new V3(0, 0.21, 0)));
+  for (const sd of [-1, 1]) { put('Spine1_014', BX(0.05, 0.3, 0.7), blanket, back.clone().add(new V3(sd * 0.4, 0.07, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, sd * 0.25)));
+    for (let i = 0; i < 8; i++) put('Spine1_014', BX(0.02, 0.09, 0.03), [hR, hY, hG][i % 3], back.clone().add(new V3(sd * 0.44, -0.1, -0.31 + i * 0.088))); }
+  const hd = bp('Head_023'); for (const sd of [-1, 1]) put('Head_023', sph, hR, hd.clone().add(new V3(sd * 0.13, 0.04, 0.04)), null, new V3(0.04, 0.04, 0.04));
+  P.glb = { mixer, act, cur: 'idle' };
+}
+function loadDonkeyModel() {
+  if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return;
+  new THREE.GLTFLoader().load('models/ane.glb', g => {
+    try { DONKEY_GLB = prepDonkey(g); } catch (e) { console.warn('âne 3D', e); return; }
+    for (const r of racers) { const old = r.parts.root, vis = old.visible; scene.remove(old); r.parts = buildRig(r.paint); r.parts.root.visible = vis; syncVisual(r); }
+    if (ghostRig) { scene.remove(ghostRig.root); ghostRig = null; }
+    for (const k in PORTRAITS) delete PORTRAITS[k]; if (state === 'menu') render();
+  }, undefined, e => console.warn('âne 3D non chargé', e));
+}
+function animateGlb(r, dt, sp) {
+  const G = r.parts.glb; if (!G) return;
+  const tetu = r.mood === 'tetu', agace = r.mood === 'agace' || r.mood === 'nervW';
+  let want = sp < 0.6 ? 'idle' : sp < 7 ? 'walk' : sp < 13 ? 'trot' : sp < 19 ? 'canter' : sp < 26 ? 'gallop' : 'sprint';
+  if (tetu && sp < 4) want = 'shake'; else if (agace && sp < 9) want = 'neigh';
+  if (r.y > 0.4) want = 'jump'; if (r.stunT > 0.3) want = 'hit';
+  if (!G.act[want]) want = 'idle';
+  if (want !== G.cur) { const a = G.act[want], b = G.act[G.cur]; a.reset(); a.setEffectiveTimeScale(1); a.setEffectiveWeight(1); a.play(); b.crossFadeTo(a, 0.22, false); G.cur = want; }
+  const ref = { walk: 4.5, trot: 10, canter: 16, gallop: 22, sprint: 28 }[want]; if (ref) G.act[want].setEffectiveTimeScale(clamp(sp / ref, 0.7, 1.5));
+  G.mixer.update(dt);
+}
 function buildRig(paint) {
   const root = new THREE.Group(), rig = new THREE.Group(); rig.position.z = -0.7; root.add(rig);
   const coatC = new THREE.Color(paint.coat);
@@ -1477,7 +1542,9 @@ function buildRig(paint) {
   root.traverse(o => { if (o.isMesh && o !== sh && o !== shield) o.castShadow = true; });
   scene.add(root);
   const donk = new THREE.Group(); donk.position.z = 0.55; rig.children.slice(0, nDonkey).forEach(c => { c.position.z -= 0.55; donk.add(c); }); rig.add(donk);
-  return { root, rig, legs, head, ears, tail, wheels, arms, jk, shadow: sh, shield, shafts, board: boards[1], donk };
+  const parts = { root, rig, legs, head, ears, tail, wheels, arms, jk, shadow: sh, shield, shafts, board: boards[1], donk };
+  if (DONKEY_GLB) { try { addGlbDonkey(parts, paint); } catch (e) { console.warn('âne 3D', e); } }
+  return parts;
 }
 const racers = PAINT.map((p0, i) => { const p = i === 0 ? playerPaint() : p0; return {
   id: i, paint: p, isPlayer: i === 0, parts: buildRig(p), k: kFor(p.prof, i === 0 ? PROF.up : null), hits: 0,
@@ -1494,6 +1561,7 @@ function rebuildPlayer() {
   pl.paint = playerPaint(); pl.parts = buildRig(pl.paint); pl.k = kFor(PROF.donkey, PROF.up); pl.maxBase = pl.k.base; syncVisual(pl);
 }
 const player = racers[0];
+loadDonkeyModel();
 
 /* ================= Poussière et éclats ================= */
 const dust = [];
@@ -1901,6 +1969,7 @@ function syncVisual(r) { const P0 = r.parts, yr = r.yawRate || 0; P0.root.positi
 let clopFlip = false;
 function animateRacer(r, dt) {
   const P0 = r.parts, sp = Math.abs(r.speed), sf = clamp(sp / 24, 0, 1.3), prev = Math.sin(r.phase);
+  if (P0.glb && P0.root.visible) animateGlb(r, dt, sp);
   const tetu = r.mood === 'tetu', agace = r.mood === 'agace' || r.mood === 'nervW', motive = r.mood === 'motive', nerv = r.mood === 'nervW' || r.mood === 'nerveux', scared = r.mood === 'effraye';
   r.phase += dt * sp * 0.75;
   const s = Math.sin(r.phase), amp = tetu ? 0 : sp > 0.5 ? 0.25 + 0.5 * Math.min(1, sf) : 0;
@@ -2308,7 +2377,7 @@ function render() {
     <label class="check"><input type="checkbox" data-set="tiltInv" ${S2.tiltInv ? 'checked' : ''}> Inverser l'inclinaison</label><p class="note" id="tiltDiag" style="margin:0">Capteur : …</p>
     <p class="note">L'inclinaison fonctionne quand le jeu est ouvert depuis son propre site (https). Dans l'aperçu Claude, le téléphone ne transmet pas ses mouvements : les flèches prennent le relais automatiquement.</p>
     <label class="field">Langue<select data-set="lang"><option>Français</option><option disabled>Wolof (bientôt)</option></select></label>
-    <dl class="keys"><dt>Bâton</dt><dd><kbd>Espace</kbd> ou bouton Bâton : frappez le bois de la charrette au rythme du sabar pour remplir l'élan. Jauge pleine = grand élan.</dd><dt>Humeur</dt><dd>Si l'âne s'agace (oreilles couchées, alerte rouge), dites « Ho ! » un instant ou donnez un coup bien en rythme.</dd><dt>Conduite</dt><dd><kbd>↑</kbd>/<kbd>Z</kbd> « Hue ! », <kbd>↓</kbd>/<kbd>S</kbd> « Ho ! », <kbd>←</kbd><kbd>→</kbd>/<kbd>Q</kbd><kbd>D</kbd> diriger, <kbd>Échap</kbd> pause</dd><dt>Téléphone</dt><dd>Inclinez le téléphone pour tourner (calibré au départ), ou choisissez les flèches dans les paramètres</dd><dt>Manette</dt><dd>Stick gauche diriger, gâchette droite « Hue ! », gâchette gauche « Ho ! », bouton A bâton, Start pause</dd></dl><p class="note">Décors fictifs inspirés des villes, à faire relire par des habitants. Sabar synthétisé et cris « Hue ! / Ho ! » provisoires, en attendant musiciens, voix wolof et mots validés par des locuteurs natifs.</p>`;
+    <dl class="keys"><dt>Bâton</dt><dd><kbd>Espace</kbd> ou bouton Bâton : frappez le bois de la charrette au rythme du sabar pour remplir l'élan. Jauge pleine = grand élan.</dd><dt>Humeur</dt><dd>Si l'âne s'agace (oreilles couchées, alerte rouge), dites « Ho ! » un instant ou donnez un coup bien en rythme.</dd><dt>Conduite</dt><dd><kbd>↑</kbd>/<kbd>Z</kbd> « Hue ! », <kbd>↓</kbd>/<kbd>S</kbd> « Ho ! », <kbd>←</kbd><kbd>→</kbd>/<kbd>Q</kbd><kbd>D</kbd> diriger, <kbd>Échap</kbd> pause</dd><dt>Téléphone</dt><dd>Inclinez le téléphone pour tourner (calibré au départ), ou choisissez les flèches dans les paramètres</dd><dt>Manette</dt><dd>Stick gauche diriger, gâchette droite « Hue ! », gâchette gauche « Ho ! », bouton A bâton, Start pause</dd></dl><p class="note">Modèle 3D de l'âne : « Realistic Animated Donkey 3D Model » par WildMesh 3D (sketchfab.com/WildMesh_3D), licence CC BY 4.0, allégé pour le jeu (selle retirée, animations choisies).</p><p class="note">Décors fictifs inspirés des villes, à faire relire par des habitants. Sabar synthétisé et cris « Hue ! / Ho ! » provisoires, en attendant musiciens, voix wolof et mots validés par des locuteurs natifs.</p>`;
   }
   mInner.innerHTML = h; mInner.parentNode.classList.toggle('wide', ['home', 'quick', 'livraison', 'champ', 'tour', 'defis'].includes(sc));
   if (pendingBuy || resetAsk) { const c = mInner.querySelector('.confirm'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
