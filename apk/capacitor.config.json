@@ -1,0 +1,6 @@
+{
+  "appId": "sn.coursembaam.jeu",
+  "appName": "Course Mbaam",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1f8f3a" }
+}

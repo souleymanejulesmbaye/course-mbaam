@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Course Mbaam</string>
+    <string name="title_activity_main">Course Mbaam</string>
+    <string name="package_name">sn.coursembaam.jeu</string>
+    <string name="custom_url_scheme">sn.coursembaam.jeu</string>
+</resources>

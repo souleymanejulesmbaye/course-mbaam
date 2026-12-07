@@ -1448,7 +1448,7 @@ function loadModels3D() {
   const ok = k => g => { fixMats(g.scene); M3D[k] = g; done(); };
   for (const [k, file] of Object.entries(files)) {
     const local = () => L.load(file, ok(k), undefined, e => { console.warn('modèle 3D non chargé : ' + file, e); done(); });
-    if (location.protocol.startsWith('http') && blobs[k]) L.load('/_blob/' + blobs[k], ok(k), undefined, local); else local(); }
+    if (location.protocol.startsWith('http') && location.hostname !== 'localhost' && blobs[k]) L.load('/_blob/' + blobs[k], ok(k), undefined, local); else local(); }
 }
 // jockey réaliste assis sur le plancher de la charrette ; les bras suivent ceux du jockey dessiné (rênes, bâton, joie)
 const JOCKEY_SEAT = [[/Spine_/, /Spine1/, [0, 1, 0.1]], [/Spine1/, /Spine2/, [0, 1, 0.16]], [/Spine2/, /Neck/, [0, 1, 0.2]], [/Neck/, /Head_/, [0, 1, 0.1]],
