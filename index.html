@@ -37,6 +37,15 @@ body{background:#cfe2e6;color:var(--encre);font-family:var(--f-body);overflow:hi
 .beat.hot{background:var(--ocre)}
 .elan{display:grid;gap:3px}
 #scene.vivid{filter:saturate(1.12) contrast(1.06)}
+.sprow{display:flex;align-items:center;gap:8px}
+.gauge{position:relative;width:96px;height:72px;background:radial-gradient(circle at 50% 70%,rgba(20,26,30,.75),rgba(20,26,30,.55) 70%,transparent 71%);border-radius:50% 50% 14px 14px;display:grid;place-items:center}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%}
+.gauge .gt{fill:none;stroke:rgba(255,255,255,.18);stroke-width:9;stroke-linecap:round}
+.gauge .gv{fill:none;stroke:#7fd36b;stroke-width:9;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .12s}
+.gauge b{font:28px/1 var(--f-display);margin-top:10px;font-variant-numeric:tabular-nums}
+.gauge small{position:absolute;bottom:4px;font:800 10px var(--f-body);letter-spacing:.04em;opacity:.85}
+.posb{background:rgba(22,32,42,.72);border:2px solid rgba(255,210,63,.6);border-radius:10px;padding:1px 12px;font:16px var(--f-display);color:#fbf6ec}
+.posb b{font-size:22px;color:#ffd23f;font-weight:400}
 .hstats{display:grid;gap:3px;width:max-content;background:rgba(12,54,38,.55);border-radius:12px;padding:5px 9px}
 .stat{display:grid;grid-template-columns:62px 112px;align-items:center;gap:6px}
 .stat b{font-weight:400;font-size:13px;letter-spacing:.03em;text-shadow:0 1px 0 rgba(0,0,0,.4)}
@@ -190,6 +199,14 @@ body.touchmode.autogas #tBrake{right:calc(122px + env(safe-area-inset-right,0px)
 .mode small{font:700 12px var(--f-body);color:var(--gris)}
 .mode.main{grid-column:1/-1;background:var(--vert);color:var(--blanc);box-shadow:0 5px 0 var(--vert-2)}
 .mode.main b{font-size:24px}.mode.main small{color:#cfe3d6}
+.mode{grid-template-columns:auto 1fr;column-gap:10px;align-items:center;background:linear-gradient(#21734c,#0f4a30);color:#fbf6ec;border:2px solid #e8c25a;box-shadow:0 4px 0 #08301e}
+.mode b{color:#fbf6ec}.mode small{color:#cfe3d6;grid-column:2}
+.mode .mi{grid-row:1/3;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.25);display:grid;place-items:center;color:#ffd23f}
+.mode .mi svg{width:20px;height:20px}
+.mode.main{background:linear-gradient(#ffdc55,#f2a91c);border-color:#fff3c0;box-shadow:0 5px 0 #a8660c}
+.mode.main b{color:#3a2200}.mode.main small{color:#6a4510}.mode.main .mi{background:rgba(58,34,0,.15);color:#3a2200}
+h1{color:#ffc92e;-webkit-text-stroke:2px #14513a;paint-order:stroke fill;text-shadow:0 4px 0 #0c3a22}
+h1 span{color:#2fbf5a}
 .opts{display:grid;gap:8px}
 .opt{border:3px solid transparent;background:var(--sable);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;display:grid;gap:5px;font:700 13px/1.35 var(--f-body);color:var(--gris);width:100%}
 .opt b{font:18px var(--f-display);font-weight:400;color:var(--vert)}
@@ -244,6 +261,18 @@ body.touchmode.autogas #tBrake{right:calc(122px + env(safe-area-inset-right,0px)
 .kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font:700 14px var(--f-body);color:var(--gris)}.kv b{color:var(--encre);text-align:right;font-variant-numeric:tabular-nums}
 .xpbar{height:8px;border-radius:4px;background:#e2d3b2;overflow:hidden;width:130px;margin-top:4px}.xpbar i{display:block;height:100%;background:var(--ocre)}
 .resx{display:grid;gap:8px}
+#resBtns{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:10px 22px 16px;background:linear-gradient(180deg,rgba(251,246,236,0),var(--blanc) 30%);z-index:2}
+.podium{position:relative;min-height:200px;flex-shrink:0;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;padding-top:8px;overflow:hidden}
+.pd{display:grid;justify-items:center;gap:3px;position:relative}
+.pd b{font:16px var(--f-display);font-weight:400;color:var(--vert);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pd.me b{color:var(--ocre-2)}
+.pd .ic{width:40px;height:40px;border-radius:12px;background:var(--c);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}.pd .ic svg{width:30px;height:30px}
+.pd .blk{width:100%;display:grid;place-items:center;font:30px var(--f-display);color:#fff;border-radius:10px 10px 0 0;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.pd.p1 .blk{height:74px;background:linear-gradient(#ffd84a,#e0a21c)}.pd.p2 .blk{height:54px;background:linear-gradient(#cfd6dc,#98a3ad)}.pd.p3 .blk{height:40px;background:linear-gradient(#e0a070,#b06a38)}
+.pd .tro{width:36px;height:36px;animation:tro 1.2s ease-in-out infinite alternate}
+@keyframes tro{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-4px) rotate(6deg)}}
+.podium .cf{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;animation:cf 2.4s linear infinite;opacity:.9}
+@keyframes cf{from{transform:translateY(0) rotate(0)}to{transform:translateY(190px) rotate(540deg)}}
 .resx .line{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 14px var(--f-body);background:var(--sable);padding:9px 14px;border-radius:12px}
 .resx .line b{font:18px var(--f-display);font-weight:400;color:var(--vert);white-space:nowrap}
 .resx .ok{background:#dff0dc}.resx .ko{background:#f6dfd8}
@@ -276,11 +305,11 @@ body.tiltmode #tLeft,body.tiltmode #tRight{display:none!important}
 
 <div class="hud" id="hud" hidden>
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6c4 0 7 9 8 16h12c1-7 4-16 8-16 3 0 3 10 0 19 4 3 6 8 6 14 0 11-9 21-20 21S12 50 12 39c0-6 2-11 6-14-3-9-3-19 0-19z" fill="#8e8780" stroke="#3a2a1e" stroke-width="2.5"/><ellipse cx="32" cy="48" rx="11" ry="8" fill="#e9e1d4" stroke="#3a2a1e" stroke-width="2"/><circle cx="25" cy="34" r="3" fill="#2a2420"/><circle cx="39" cy="34" r="3" fill="#2a2420"/><circle cx="28" cy="48" r="1.6" fill="#3a2a1e"/><circle cx="36" cy="48" r="1.6" fill="#3a2a1e"/><path d="M20 30q12-6 24 0" stroke="#c8432f" stroke-width="3" fill="none"/></svg><div><b>COURSE <span>MBAAM</span></b><i>Sama mbaam, sama victoire !</i></div></div>
-  <div class="timer"><div class="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 13.5V9M9.5 2.5h5M18.5 6.5l1.5-1.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="hTime">00:00.00</span></div><div class="lapc"><span id="hLap">Tour : 1/3</span><span id="hCoins">● 0</span></div></div>
+  <div class="timer"><div class="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 13.5V9M9.5 2.5h5M18.5 6.5l1.5-1.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="hTime">00:00.00</span></div><div class="lapc"><span id="hLap">Tour : 1/3</span><span id="hCoins">● 0</span></div><div class="posb" id="hPos"></div></div>
   <div class="rank"><ol id="hRank" aria-label="Classement"></ol><div class="rbtns"><button class="iconbtn" id="pauseBtn" aria-label="Pause">II</button><button class="iconbtn" id="muteBtn" aria-label="Couper le son">♪</button></div></div>
   <canvas id="map" width="240" height="240" aria-hidden="true"></canvas>
   <div class="bl">
-    <div class="hstats" aria-hidden="true"><div class="stat"><b>Vitesse</b><span id="hSpeed" style="--c:#ff6a4d"></span></div><div class="stat"><b>Patience</b><span id="hPat" style="--c:#7fd36b"></span></div></div>
+    <div class="sprow"><div class="gauge" aria-hidden="true"><svg viewBox="0 0 100 74"><path d="M12 64A40 40 0 1 1 88 64" class="gt"/><path id="hGArc" d="M12 64A40 40 0 1 1 88 64" class="gv" pathLength="100"/></svg><b id="hKmh">0</b><small>km/h</small></div><div class="hstats" aria-hidden="true"><div class="stat"><b>Patience</b><span id="hPat" style="--c:#7fd36b"></span></div></div></div>
     <div class="chip mood" id="hMood"><i></i><span>Calme</span></div>
     <div class="chip cargo" id="hCargo" hidden></div>
     <div class="rhythm"><div class="beat" id="hBeat"></div><div class="elan" id="hElan"><b>Élan</b><span></span></div><div class="judge" id="hJudge">Juste !</div></div>
@@ -320,6 +349,7 @@ body.tiltmode #tLeft,body.tiltmode #tRight{display:none!important}
   <div class="card"><div class="band"></div>
     <div class="inner">
       <div><div class="eyebrow" id="resEyebrow">Arrivée</div><h2 id="resTitle">Bravo !</h2></div>
+      <div class="podium" id="resPodium" hidden></div>
       <table class="res"><tbody id="resBody"></tbody></table>
       <div class="reward"><span>Pièces gagnées<small id="resDetail"></small></span><b id="resCoins">0</b></div>
       <div class="reward"><span>Coups de bâton en rythme<small id="resRhythmDetail"></small></span><b id="resRhythm">0 %</b></div>
@@ -376,7 +406,7 @@ const SCHEMES = {
   nuit: { name: 'Nuit étoilée', price: 300, cols: ['#1c2c5a', '#2b6fae', '#1c2c5a'], star: '#f2c230' },
 };
 const SHIRTS = ['#1f8f3a', '#d2382c', '#2b6fae', '#f2c230', '#8a3b6f', '#f4efe2', '#e07a1f', '#14a37f'];
-const HATS = { casque: 'Casque de course', paille: 'Chapeau de paille', bonnet: 'Bonnet', casquette: 'Casquette' };
+const HATS = { foulard: 'Foulard', casque: 'Casque de course', paille: 'Chapeau de paille', bonnet: 'Bonnet', casquette: 'Casquette' };
 const TIPCOLS = ['#e0b23a', '#d2382c', '#2b6fae', '#fbf6ec', '#1f8f3a'];
 const UPS = { roues: ['Roues', 'Allure maximale'], essieu: ['Essieu', 'Reprise plus vive'], stabilite: ['Stabilité', 'Moins freiné par le sable et la boue'], maniabilite: ['Maniabilité', 'Virages plus serrés'], resistance: ['Résistance', 'Moins ralenti par les chocs'] };
 const UP_COST = [150, 300, 500];
@@ -472,6 +502,14 @@ function roadTex(style) {
   for (const [x0, dir] of [[0, 1], [256, -1]]) { const gr = g.createLinearGradient(x0, 0, x0 + dir * 50, 0); gr.addColorStop(0, S[2]); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.globalAlpha = 0.9; g.fillRect(dir > 0 ? 0 : 206, 0, 50, 512); }
   g.globalAlpha = 1;
   for (let k = 0; k < 140; k++) { g.fillStyle = 'rgba(90,40,15,.18)'; g.beginPath(); g.ellipse(90 + Math.random() * 76, Math.random() * 512, 2.5, 4, 0, 0, TAU); g.fill(); }
+  return toTex(c);
+}
+function bannerTex(k) {
+  const [c, g] = cv(512, 128); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const star = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  if (k === 0) { ['#1f8f3a', '#f2c230', '#d2382c'].forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 512 / 3, 0, 512 / 3 + 1, 128); }); star(256, 64, 40, '#1f8f3a'); }
+  else if (k === 1) { g.fillStyle = '#14713e'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#f2c230'; g.fillRect(0, 0, 512, 12); g.fillRect(0, 116, 512, 12); g.fillStyle = '#d2382c'; g.fillRect(0, 12, 512, 6); g.fillRect(0, 110, 512, 6); g.font = '62px "Lilita One","Arial Black",sans-serif'; g.lineWidth = 8; g.strokeStyle = '#0b3a20'; g.strokeText('COURSE MBAAM', 256, 66); g.fillStyle = '#ffd23f'; g.fillText('COURSE MBAAM', 256, 66); }
+  else { g.fillStyle = '#c8302a'; g.fillRect(0, 0, 512, 128); for (let x = 0; x < 512; x += 64) { g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 18); g.lineTo(x + 64, 0); g.fill(); g.beginPath(); g.moveTo(x, 128); g.lineTo(x + 32, 110); g.lineTo(x + 64, 128); g.fill(); } g.font = '46px "Lilita One","Arial Black",sans-serif'; g.fillStyle = '#fbf6ec'; g.fillText('SAMA MBAAM, SAMA VICTOIRE !', 256, 66); star(30, 64, 18, '#f2c230'); star(482, 64, 18, '#f2c230'); }
   return toTex(c);
 }
 function shoulderTex(color) { const [c, g] = cv(64, 4); const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 4); return toTex(c); }
@@ -680,6 +718,7 @@ function buildModels() {
   MODELS.sack = bake([[SP(0.24, 1), '#d8cdb4', MX(0, 0.2, 0, 0, 0, 0, 1, 0.75, 1.2)], [CY(0.06, 0.08, 0.12, 6), '#c9bd9f', MX(0, 0.42, 0)]]);
   MODELS.can = bake([[BX(0.32, 0.42, 0.2), '#f2c230', MX(0, 0.21, 0)], [BX(0.1, 0.07, 0.06), '#e0a020', MX(0.08, 0.46, 0)]]);
   MODELS.ronier = MODELS.palm;
+  MODELS.fanFlag = bake([[CY(0.012, 0.012, 1.1, 5), '#8a6a44', MX(0, -0.95, 0)], [BX(0.2, 0.34, 0.012), '#1f8f3a', MX(0.11, -1.3, 0)], [BX(0.2, 0.34, 0.012), '#f2c230', MX(0.31, -1.3, 0)], [BX(0.2, 0.34, 0.012), '#d2382c', MX(0.51, -1.3, 0)], [BX(0.07, 0.07, 0.016), '#1f8f3a', MX(0.31, -1.3, 0, 0, 0, 0.78)]]);
   { const tent = (roof, stripe, goods) => { const P2 = [];
       for (const [x, z] of [[-2, -1.4], [2, -1.4], [-2, 1.4], [2, 1.4]]) P2.push([CY(0.05, 0.05, 2.5, 5), '#7a5a3a', MX(x, 1.25, z)]);
       for (const sd of [1, -1]) { P2.push([BX(4.5, 0.06, 1.75), roof, MX(0, 2.72, sd * 0.78, sd * 0.42, 0, 0)]); for (let k = -2; k <= 2; k++) P2.push([BX(0.42, 0.065, 1.76), stripe, MX(k * 0.9, 2.725, sd * 0.78, sd * 0.42, 0, 0)]); }
@@ -693,7 +732,6 @@ function buildModels() {
     const mx = 8.6; P2.push([BX(3.4, 5, 3.4), sand, MX(mx, 2.5, -3)], [CY(1.15, 1.3, 12, 10), sand, MX(mx, 11, -3)], [CY(1.7, 1.7, 0.4, 12), trim, MX(mx, 17.2, -3)], [CY(0.9, 1.0, 3.2, 10), sand, MX(mx, 18.9, -3)], [CY(1.25, 1.25, 0.32, 12), trim, MX(mx, 20.6, -3)], [CY(0.62, 0.7, 1.6, 10), sand, MX(mx, 21.5, -3)], [SP(0.8, 2), trim, MX(mx, 22.4, -3, 0, 0, 0, 1, 1.15, 1)], [CY(0.04, 0.06, 1.8, 4), '#d9b84a', MX(mx, 23.9, -3)]);
     for (let k = 0; k < 3; k++) P2.push([BX(0.35, 1.1, 0.08), '#4a3a2a', MX(mx, 8 + k * 3.2, -1.66)]);
     MODELS.mosque = bake(P2); }
-  MODELS.bale = bake([[BX(1.15, 0.55, 0.62), '#d9b85c', null], [BX(1.17, 0.5, 0.57), '#c9a548', null], [BX(0.03, 0.57, 0.64), '#8a6a2a', MX(-0.3, 0, 0)], [BX(0.03, 0.57, 0.64), '#8a6a2a', MX(0.3, 0, 0)], [BX(1.1, 0.06, 0.6), '#e6c873', MX(0, 0.27, 0)]]);
   MODELS.blade = bake(Array.from({ length: 6 }, (_, k) => [CY(0.0, 0.035, 0.38 + (k % 3) * 0.1, 3), '#ffffff', MX(Math.cos(k * 1.9) * 0.08, 0.2, Math.sin(k * 1.9) * 0.08, Math.sin(k * 2.3) * 0.35, 0, Math.cos(k * 1.7) * 0.35)]));
   MODELS.pole = bake([[CY(0.11, 0.15, 8, 7), '#6b5440', MX(0, 4, 0)], [BX(1.6, 0.12, 0.12), '#5a4632', MX(0, 7.6, 0)], [CY(0.05, 0.05, 0.12, 5), '#d8d8d0', MX(-0.6, 7.7, 0)], [CY(0.05, 0.05, 0.12, 5), '#d8d8d0', MX(0.6, 7.7, 0)]]);
   MODELS.bucket = bake([[CY(0.42, 0.32, 0.6, 12), '#4f86b0', MX(0, 0, 0)], [CY(0.39, 0.39, 0.04, 12), '#8fdcf4', MX(0, 0.27, 0)], [new THREE.TorusGeometry(0.4, 0.03, 4, 12, Math.PI), '#9aa3a8', MX(0, 0.3, 0)]]);
@@ -977,7 +1015,7 @@ function buildCity(cid) {
     for (const [mm, sd, dd] of [[34, 1, 42], [34, -1, 42], [-30, 1, 48], [-30, -1, 48], [60, 1, 55]]) { const i = idx(mm), c = at(i, sd * dd); if (!ok(c.x, c.z, 24) || !isFree(c.x, c.z, 10)) continue;
       const mq = new THREE.Mesh(MODELS.mosque, vmat); mq.position.set(c.x, height(c.x, c.z), c.z); mq.rotation.y = ANG[i] + (sd > 0 ? 0 : Math.PI); mq.castShadow = mq.receiveShadow = true; world.add(mq); placed.push({ x: c.x, z: c.z, r: 10 }); break; }
     // bottes de foin le long des barrières
-    { const hay = []; for (let i = 0; i < N; i += 1) { if (rnd() > (i < 40 || i > N - 40 ? 0.12 : 0.035)) continue; const sd = rnd() < 0.5 ? 1 : -1, c = at(i, sd * (WALLS[i] + 0.9)); if (!ok(c.x, c.z, WALLS[i] + 0.3)) continue; const nb = 1 + Math.floor(rnd() * 3); for (let b = 0; b < nb; b++) { const f = new V3(Math.sin(ANG[i]), 0, Math.cos(ANG[i])); hay.push([c.x + f.x * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), (b === 2 ? 0.83 : 0.28), c.z + f.z * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), ANG[i] + Math.PI / 2 + (rnd() - 0.5) * 0.2]); } placed.push({ x: c.x, z: c.z, r: 1.6 }); }
+    { const hay = []; for (let i = 0; i < N; i += 1) { if (rnd() > (i < 40 || i > N - 40 ? 0.12 : 0.035)) continue; const sd = rnd() < 0.5 ? 1 : -1, c = at(i, sd * (WALLS[i] + 0.9)); if (!ok(c.x, c.z, WALLS[i] + 0.3)) continue; const nb = 1 + Math.floor(rnd() * 3); for (let b = 0; b < nb; b++) { const f = new V3(Math.sin(ANG[i]), 0, Math.cos(ANG[i])); hay.push([c.x + f.x * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), (b === 2 ? 0.62 : 0), c.z + f.z * (b === 1 ? 1.2 : b === 2 ? 0.6 : 0), ANG[i] + Math.PI / 2 + (rnd() - 0.5) * 0.2]); } placed.push({ x: c.x, z: c.z, r: 1.6 }); }
       if (hay.length) { const im = new THREE.InstancedMesh(MODELS.bale, vmat, hay.length), d = new THREE.Object3D(); hay.forEach(([x, y, z, ry], n) => { d.position.set(x, height(x, z) + y, z); d.rotation.set(0, ry, 0); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }); im.castShadow = true; world.add(im); } }
     // touffes d'herbe sur les bas-côtés
     { const tf = [], step = quality === 'leger' ? 2.4 : 1.1; for (let m2 = 0; m2 < TLEN; m2 += step) { const i = Math.floor(m2 / SEG) % N; for (const sd of [1, -1]) { if (rnd() < 0.3) continue; const c = at(i, sd * (HALF + 0.3 + rnd() * (CURB + 2.6))); tf.push([c.x, c.z, rnd() * TAU, 0.6 + rnd() * 0.9]); } }
@@ -1110,6 +1148,10 @@ function buildCity(cid) {
       if (minTrackDist(b.x, b.z) >= WALLS[(i + 3) % N] - 0.5) { const dx = b.x - a.x, dz = b.z - a.z; rails.push({ p: new V3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), ry: Math.atan2(dx, dz) + Math.PI / 2, s: new V3(Math.hypot(dx, dz) + 0.1, 1, 1) }); }
     }
     inst(MODELS.post, vmat, posts); inst(MODELS.rail, vmat, rails, { receive: true });
+    { const inZ = i => FANZ.some(([a, b]) => ((i - a) % N + N) % N <= b - a), lists = [[], [], []];
+      for (let i = 0; i < N; i += 3) for (const sd of [-1, 1]) { if (!inZ(i) || rnd() < 0.25) continue; const a = at(i, sd * (WALLS[i] + 0.52)), b = at(i + 3, sd * (WALLS[(i + 3) % N] + 0.52)); if (minTrackDist(a.x, a.z) < WALLS[i] - 0.5 || minTrackDist(b.x, b.z) < WALLS[(i + 3) % N] - 0.5) continue;
+        lists[Math.floor(rnd() * 3)].push({ p: new V3((a.x + b.x) / 2, 0.74, (a.z + b.z) / 2), ry: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2, s: new V3(Math.min(3.2, Math.hypot(b.x - a.x, b.z - a.z) - 0.2) / 2.6, 1, 1) }); }
+      lists.forEach((list, k) => { if (list.length) inst(new THREE.PlaneGeometry(2.6, 0.62), new THREE.MeshLambertMaterial({ map: bannerTex(k), side: THREE.DoubleSide }), list); }); }
     for (let i = 0; i < N; i += 1) {
       const turn = wrapA(ANG[(i + 14) % N] - ANG[i]);
       if (Math.abs(turn) > 0.42 && i % 16 === 0) { // panneaux à chevrons à l'extérieur des virages
@@ -1182,7 +1224,7 @@ function buildFans() {
   const cap = { leger: 200, moyen: 420, haut: 600 }[quality];
   const list = [];
   const person = (p, ry, cheer, row) => { if (list.length >= cap) return; const kid = rnd() < 0.18, woman = !kid && rnd() < 0.5;
-    list.push({ p, ry, cheer, ph: rnd() * TAU, h: kid ? 0.62 + rnd() * 0.12 : 0.92 + rnd() * 0.16, w: kid ? 0.8 : 0.9 + rnd() * 0.25, wax: Math.floor(rnd() * WAX.length), tint: pick(['#ffffff', '#ffffff', '#f2ece0', '#e8e0d0']), skin: pick(SKIN), wrap: woman ? pick(['#d2382c', '#f2c230', '#2b6fae', '#14a37f', '#e8609a', '#f08a24', '#7a4fc8']) : null, hair: !woman, legs: woman ? null : pick(['#2b2b2b', '#3a3330', '#f4efe2', '#5a4a3a']), clap: rnd() < 0.55, row: row || 0, sway: 0.6 + rnd() * 0.8 }); };
+    list.push({ p, ry, cheer, flag: cheer && rnd() < 0.16, ph: rnd() * TAU, h: kid ? 0.62 + rnd() * 0.12 : 0.92 + rnd() * 0.16, w: kid ? 0.8 : 0.9 + rnd() * 0.25, wax: Math.floor(rnd() * WAX.length), tint: pick(['#ffffff', '#ffffff', '#f2ece0', '#e8e0d0']), skin: pick(SKIN), wrap: woman ? pick(['#d2382c', '#f2c230', '#2b6fae', '#14a37f', '#e8609a', '#f08a24', '#7a4fc8']) : null, hair: !woman, legs: woman ? null : pick(['#2b2b2b', '#3a3330', '#f4efe2', '#5a4a3a']), clap: rnd() < 0.55, row: row || 0, sway: 0.6 + rnd() * 0.8 }); };
   const add = (i, s) => { const k = ((i % N) + N) % N; for (let row = 0; row < 3; row++) { if (row > 0 && rnd() < 0.35) continue; const c = at(k, s * (WALLS[k] + 1.3 + row * 0.85 + rnd() * 0.4)); c.x += (rnd() - 0.5) * 0.6; c.z += (rnd() - 0.5) * 0.6; if (minTrackDist(c.x, c.z) < WALLS[k] + 0.8) continue; person(c, ANG[k] + (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (rnd() - 0.5) * 0.5, true, row); } };
   for (let i = -38; i <= 38; i += 1.0) for (const s of [-1, 1]) if (rnd() < 0.85) add(Math.round(i), s);
   for (const [a, b] of FANZ.slice(1)) for (let i = a; i < b; i += 1.8) for (const s of [-1, 1]) if (rnd() < 0.6) add(Math.round(i), s);
@@ -1192,6 +1234,7 @@ function buildFans() {
   const robes = WAX.map((m, k) => ({ im: mk(MODELS.pRobe, m, list.filter(o => o.wax === k).length), n: 0 }));
   const legs = mk(MODELS.pLegs, vmatC, n), head = mk(MODELS.pHead, vmatC, n), hair = mk(MODELS.pHair, vmatC, n), wrap = mk(MODELS.pWrap, vmatC, n), armL = mk(MODELS.pSleeve, vmatC, n), armR = mk(MODELS.pSleeve, vmatC, n), handL = mk(MODELS.pHand, vmatC, n), handR = mk(MODELS.pHand, vmatC, n);
   const waxCol = k => { const m = WAX[k]; return m; };
+  let nf = 0; list.forEach(o => { if (o.flag) o.fi = nf++; }); const flags = mk(MODELS.fanFlag, vmat, nf), fw = new THREE.Matrix4();
   list.forEach((o, i) => { o.ri = robes[o.wax].n++; robes[o.wax].im.setColorAt(o.ri, col.copy(C(o.tint))); legs.setColorAt(i, col.copy(C(o.legs || o.skin))); head.setColorAt(i, col.copy(C(o.skin))); handL.setColorAt(i, col.copy(C(o.skin))); handR.setColorAt(i, col.copy(C(o.skin))); hair.setColorAt(i, col.copy(C(o.hair ? '#1a1410' : o.skin))); wrap.setColorAt(i, col.copy(C(o.wrap || '#ffffff'))); const sc = C(pick(['#ffffff', '#f2ece0'])); armL.setColorAt(i, col.copy(sc)); armR.setColorAt(i, col.copy(sc)); });
   // manches dans la couleur dominante du wax
   const WAXCOL = ['#d2382c', '#14a37f', '#7a4fc8', '#1f7fa0', '#e8822b', '#2b6fae', '#9a3b8f', '#2f9e54'];
@@ -1211,14 +1254,16 @@ function buildFans() {
       hd.position.set(0, 1.5, 0); hd.rotation.set(0, look, 0); hd.updateMatrix(); m2.makeTranslation(0, -1.5, 0); mtx.multiplyMatrices(d.matrix, hd.matrix).multiply(m2);
       head.setMatrixAt(i, mtx); if (o.hair) { hair.setMatrixAt(i, mtx); wrap.setMatrixAt(i, zero); } else { wrap.setMatrixAt(i, mtx); hair.setMatrixAt(i, zero); }
       for (const [arm, hand, sgn] of [[armL, handL, -1], [armR, handR, 1]]) {
-        if (ch && near && o.clap) q.rotation.set(-1.2, 0, sgn * (0.45 + Math.sin(t * 15 + o.ph) * 0.35));
+        if (ch && o.flag && sgn > 0) q.rotation.set(-0.15, 0, 2.55 + Math.sin(t * 4 + o.ph) * 0.25);
+        else if (ch && near && o.clap && !o.flag) q.rotation.set(-1.2, 0, sgn * (0.45 + Math.sin(t * 15 + o.ph) * 0.35));
         else if (ch && near) q.rotation.set(-0.2, 0, sgn * (2.5 + Math.sin(t * 8 + o.ph + sgn) * 0.35));
         else if (ch) q.rotation.set(-0.3, 0, sgn * (0.25 + Math.sin(t * 2 + o.ph) * 0.1));
         else q.rotation.set(0, 0, sgn * 0.12);
         q.position.set(sgn * 0.2, 1.38, 0); q.updateMatrix(); mtx.multiplyMatrices(d.matrix, q.matrix); arm.setMatrixAt(i, mtx); m2.multiplyMatrices(mtx, hq); hand.setMatrixAt(i, m2);
       }
+      if (o.flag) { if (ch) { m2.multiplyMatrices(mtx, fw.makeRotationY(Math.sin(t * 6 + o.ph) * 0.7)); flags.setMatrixAt(o.fi, m2); } else flags.setMatrixAt(o.fi, zero); }
     });
-    [legs, head, hair, wrap, armL, armR, handL, handR].forEach(m => m.instanceMatrix.needsUpdate = true); robes.forEach(r2 => r2.im.instanceMatrix.needsUpdate = true);
+    [legs, head, hair, wrap, armL, armR, handL, handR, flags].forEach(m => m.instanceMatrix.needsUpdate = true); robes.forEach(r2 => r2.im.instanceMatrix.needsUpdate = true);
   }
   update(0, false);
   return { update };
@@ -1267,11 +1312,11 @@ function buildItems() {
 /* ================= Attelages ================= */
 const PAINT = [
   null,
-  { c: '#d2382c', label: 'Cech', short: 'Cech', coat: '#7a5a43', shirt: '#d2382c', stick: '#fbf6ec', toc: 0.85, scheme: 'carrapide', hat: 'paille', prof: 'fougueux' },
-  { c: '#2b6fae', label: 'Djo', short: 'Djo', coat: '#5a524d', shirt: '#2b6fae', stick: '#c8432f', toc: 1.15, scheme: 'senegal', hat: 'casquette', prof: 'placide' },
+  { c: '#d2382c', label: 'Cech', short: 'Cech', coat: '#7a5a43', shirt: '#d2382c', stick: '#fbf6ec', toc: 0.85, scheme: 'carrapide', hat: 'foulard', prof: 'fougueux' },
+  { c: '#2b6fae', label: 'Djo', short: 'Djo', coat: '#5a524d', shirt: '#2b6fae', stick: '#c8432f', toc: 1.15, scheme: 'senegal', hat: 'foulard', prof: 'placide' },
   { c: '#e0b23a', label: 'Diop Guinar', short: 'Diop Guinar', coat: '#9c9188', shirt: '#f2c230', stick: '#14513a', toc: 0.95, scheme: 'ocre', hat: 'bonnet', prof: 'tetu' },
   { c: '#8a3b6f', label: 'Nioumou', short: 'Nioumou', coat: '#9c8b7a', shirt: '#8a3b6f', stick: '#e0b23a', toc: 1.25, scheme: 'wax', hat: 'paille', prof: 'gourmand' },
-  { c: '#e07a1f', label: 'Ngaala', short: 'Ngaala', coat: '#6e6661', shirt: '#e07a1f', stick: '#2b5a8a', toc: 0.9, scheme: 'nuit', hat: 'casquette', prof: 'peureux' },
+  { c: '#e07a1f', label: 'Ngaala', short: 'Ngaala', coat: '#6e6661', shirt: '#e07a1f', stick: '#2b5a8a', toc: 0.9, scheme: 'nuit', hat: 'foulard', prof: 'peureux' },
 ];
 function playerPaint() { return { c: PROF.shirt === '#f4efe2' ? '#1f8f3a' : PROF.shirt, label: DONKEYS[PROF.donkey].nom + ' (vous)', short: DONKEYS[PROF.donkey].nom, coat: DONKEYS[PROF.donkey].coat, shirt: PROF.shirt, stick: PROF.stickTip, toc: 1.0, scheme: PROF.paint, hat: PROF.hat, prof: PROF.donkey }; }
 function kFor(profKey, up) {
@@ -1284,10 +1329,15 @@ function kFor(profKey, up) {
 const plank = plankTex(), FLAG = flagTex();
 const COAT_TEX = (() => { const [c, g] = cv(128, 128); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 1400; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)'; const x = Math.random() * 128, y = Math.random() * 128; g.fillRect(x, y, 1, 3 + Math.random() * 5); } return toTex(c, [3, 3]); })();
 // maillot : le nom de l'âne dans le dos (le dos du cylindre est au milieu de la texture)
+const trimOf = c => { const k = new THREE.Color(c), lum = k.r * 0.3 + k.g * 0.59 + k.b * 0.11; return k.r > 0.8 && k.g > 0.6 ? '#1f8f3a' : lum > 0.62 ? '#c8302a' : '#f2c230'; };
 function jerseyTex(paint) {
   const [c, g] = cv(512, 256); g.fillStyle = paint.shirt; g.fillRect(0, 0, 512, 256);
   const col = new THREE.Color(paint.shirt), lum = col.r * 0.3 + col.g * 0.59 + col.b * 0.11, ink = lum > 0.6 ? '#2b1d12' : '#fbf6ec';
   g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, 512, 14); g.fillRect(0, 242, 512, 14);
+  { const tr = trimOf(paint.shirt); // broderie du boubou : encolure en V, plastron et ourlet
+    for (const cx of [0, 512]) { g.strokeStyle = tr; g.lineWidth = 12; g.beginPath(); g.moveTo(cx - 62, 0); g.lineTo(cx, 92); g.lineTo(cx + 62, 0); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#fbf6ec'; g.beginPath(); g.moveTo(cx - 48, 0); g.lineTo(cx, 74); g.lineTo(cx + 48, 0); g.stroke();
+      g.fillStyle = tr; g.fillRect(cx - 14, 92, 28, 150); g.fillStyle = '#fbf6ec'; for (let y = 100; y < 236; y += 18) { g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + 9, y + 9); g.lineTo(cx, y + 18); g.lineTo(cx - 9, y + 9); g.closePath(); g.fill(); } }
+    g.fillStyle = tr; g.fillRect(0, 222, 512, 20); g.fillStyle = '#fbf6ec'; for (let x = 6; x < 512; x += 24) { g.beginPath(); g.moveTo(x, 232); g.lineTo(x + 8, 225); g.lineTo(x + 16, 232); g.lineTo(x + 8, 239); g.closePath(); g.fill(); } }
   { const fx = 212, fy = 52, fw = 88, fh = 58; g.fillStyle = '#fbf6ec'; g.fillRect(fx - 4, fy - 4, fw + 8, fh + 8); [['#1f8f3a', 0], ['#f2c230', 1], ['#d2382c', 2]].forEach(([c2, k]) => { g.fillStyle = c2; g.fillRect(fx + k * fw / 3, fy, fw / 3 + 0.5, fh); }); g.fillStyle = '#1f8f3a'; g.font = '30px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', fx + fw / 2, fy + fh / 2 + 2); }
   const name = (paint.short || '').toUpperCase(); let fz = 64; g.textAlign = 'center'; g.textBaseline = 'middle';
   do { g.font = fz + 'px "Lilita One","Arial Black",sans-serif'; fz -= 2; } while (g.measureText(name).width > 210 && fz > 18);
@@ -1360,11 +1410,17 @@ function buildRig(paint) {
   add(tail, CY(0.035, 0.025, 0.6, 8), coatS, 0, -0.3, -0.05, 0.2); add(tail, sph, S(hexOf(cDark), { roughness: 1 }), 0, -0.66, -0.12, 0, 0, 0, 0.055, 0.16, 0.055);
   // harnais, pompons (porte-bonheur décoratifs) et brancards
   const leather = S('#5e2a1a', { roughness: 0.65 });
-  add(rig, new THREE.TorusGeometry(0.27, 0.06, 10, 22), leather, 0, 1.66, 2.84, 0.5 - Math.PI / 2, 0, 0, 0.85, 1.15, 1);
+  const hR = S('#c8302a', { roughness: 0.6 }), hY = S('#f2c230', { roughness: 0.55 }), hG = S('#1f8f3a', { roughness: 0.6 });
+  // collier rouge, jaune et vert, pompons tout autour
+  [[hR, 0], [hY, 0.07], [hG, 0.14]].forEach(([m, dz]) => add(rig, new THREE.TorusGeometry(0.27, 0.045, 10, 24), m, 0, 1.66 - dz * 0.45, 2.84 + dz * 0.85, 0.5 - Math.PI / 2, 0, 0, 0.86, 1.16, 1));
+  for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; add(rig, sph, [hR, hY, hG][k % 3], Math.sin(a) * 0.26, 1.68 + Math.cos(a) * 0.3 * 0.88, 2.84 + Math.cos(a) * 0.3 * 0.47, 0, 0, 0, 0.04); }
   add(head, new THREE.TorusGeometry(0.118, 0.014, 6, 20), leather, 0, -0.025, 0.42, 0, 0, 0, 0.95, 1.12, 1); add(head, new THREE.TorusGeometry(0.15, 0.014, 6, 20), leather, 0, 0.0, -0.02, 0.15, Math.PI / 2, 0, 1, 1.3, 1);
   [['#c8432f', -0.16], ['#e0b23a', 0], ['#3f7d4e', 0.16]].forEach(([c, x]) => add(rig, sph, S(c, { roughness: 1 }), x, 1.96, 2.92, 0, 0, 0, 0.055));
-  add(rig, BX(0.84, 0.08, 0.55), pm, 0, 1.72, 2.15);
-  add(rig, new THREE.TorusGeometry(0.42, 0.04, 6, 16), leather, 0, 1.3, 2.15, 0, Math.PI / 2, 0);
+  // frontal jaune et pompons de la têtière
+  add(head, BX(0.25, 0.03, 0.035), hY, 0, 0.12, 0.03, 0.2); for (const sd of [-1, 1]) { add(head, sph, hR, sd * 0.125, 0.12, 0.03, 0, 0, 0, 0.034); add(head, sph, hG, sd * 0.112, -0.03, 0.42, 0, 0, 0, 0.03); add(head, sph, hY, sd * 0.12, -0.075, 0.34, 0, 0, 0, 0.026); }
+  { const blanket = new THREE.MeshStandardMaterial({ map: panelTex(paint.c, paint.scheme), roughness: 0.8 }); // tapis de selle en tissu peint, franges sur les côtés
+    add(rig, BX(0.98, 0.05, 0.78), blanket, 0, 1.73, 2.12); for (const sd of [-1, 1]) { add(rig, BX(0.05, 0.3, 0.78), blanket, sd * 0.47, 1.6, 2.12, 0, 0, sd * 0.25); for (let k = 0; k < 9; k++) add(rig, BX(0.02, 0.09, 0.03), [hR, hY, hG][k % 3], sd * 0.53, 1.43, 1.78 + k * 0.085, 0, 0, sd * 0.25); } }
+  add(rig, new THREE.TorusGeometry(0.42, 0.04, 6, 16), hY, 0, 1.3, 2.15, 0, Math.PI / 2, 0);
   const shafts = [];
   for (const s of [-1, 1]) shafts.push(add(rig, CY(0.05, 0.045, 2.3, 6), wood, s * 0.5, 1.22, 1.6, Math.atan2(2.25, 0.35)));
   const nDonkey = rig.children.length; // tout ce qui précède appartient à l'âne (et aux brancards)
@@ -1388,6 +1444,8 @@ function buildRig(paint) {
   add(jk, sph, cloth, 0, 0.11, 0.02, 0, 0, 0, 0.17, 0.1, 0.15);
   add(jk, CY(0.2, 0.16, 0.5, 20), [new THREE.MeshStandardMaterial({ map: jerseyTex(paint), roughness: 0.8 }), shirt, shirt], 0, 0.38, 0, 0, 0, 0, 1, 1, 0.72);
   add(jk, sph, shirt, 0, 0.6, 0, 0, 0, 0, 0.235, 0.075, 0.145);
+  const trimM = S(trimOf(paint.shirt), { roughness: 0.6 });
+  add(jk, CY(0.2, 0.27, 0.22, 20), shirt, 0, 0.1, 0.05, 0, 0, 0, 1, 1, 0.86); add(jk, CY(0.272, 0.272, 0.04, 20), trimM, 0, -0.0, 0.05, 0, 0, 0, 1, 1, 0.86); // pans du boubou sur les cuisses
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.08), new THREE.MeshStandardMaterial({ map: FLAG, roughness: 0.8 })); flag.position.set(0, 0.52, -0.147); flag.rotation.set(0.06, Math.PI, 0); jk.add(flag);
   add(jk, CY(0.047, 0.055, 0.13, 10), skin, 0, 0.68, 0.01);
   const hd = new THREE.Group(); hd.position.set(0, 0.84, 0.01); jk.add(hd);
@@ -1398,16 +1456,16 @@ function buildRig(paint) {
   add(hd, BX(0.042, 0.009, 0.012), S('#3a2016'), 0, -0.052, 0.098);
   add(hd, new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI * 0.5), hairM, 0, 0.012, -0.006, -0.18, 0, 0, 0.097, 0.112, 0.11);
   if (paint.hat === 'casque') { const hg = new THREE.SphereGeometry(1, 18, 10, 0, TAU, 0, Math.PI * 0.55); add(hd, hg, pm, 0, 0.01, -0.005, -0.12, 0, 0, 0.112, 0.125, 0.122); add(hd, hg, white, 0, 0.012, -0.005, -0.12, 0, 0, 0.03, 0.128, 0.125); add(hd, BX(0.17, 0.014, 0.07), S('#1b1b1b', { roughness: 0.4 }), 0, 0.03, 0.115, 0.15); }
+  else if (paint.hat === 'foulard') { const wm = S(trimOf(paint.shirt), { roughness: 0.75 }); add(hd, new THREE.SphereGeometry(1, 16, 10, 0, TAU, 0, Math.PI * 0.58), wm, 0, 0.0, -0.008, -0.2, 0, 0, 0.112, 0.13, 0.122); add(hd, new THREE.TorusGeometry(0.105, 0.022, 8, 22), pm, 0, 0.035, -0.004, Math.PI / 2 - 0.2, 0, 0, 1, 1.1, 1); add(hd, sph, wm, 0, 0.05, -0.12, 0, 0, 0, 0.045, 0.04, 0.035); for (const sd of [-1, 1]) add(hd, BX(0.035, 0.12, 0.012), wm, sd * 0.025, -0.02, -0.13, 0.25, 0, sd * 0.2); }
   else if (paint.hat === 'bonnet') add(hd, CY(0.1, 0.106, 0.1, 16), white, 0, 0.085, -0.005);
   else if (paint.hat === 'casquette') { add(hd, sph, pm, 0, 0.07, -0.005, 0, 0, 0, 0.106, 0.065, 0.112); add(hd, BX(0.15, 0.015, 0.12), pm, 0, 0.05, 0.12, 0.1); }
   else { add(hd, CY(0.27, 0.27, 0.018, 28), straw, 0, 0.075, 0); add(hd, CY(0.1, 0.112, 0.11, 18), straw, 0, 0.13, 0); add(hd, CY(0.114, 0.114, 0.03, 18), pm, 0, 0.095, 0); }
   for (const s of [-1, 1]) { const hip = new V3(s * 0.1, 0.1, 0.05), knee = new V3(s * 0.12, 0.27, 0.36), ank = new V3(s * 0.12, 0.05, 0.6);
     limb(jk, hip, knee, 0.075, 0.062, cloth); add(jk, sph, cloth, knee.x, knee.y, knee.z, 0, 0, 0, 0.062); limb(jk, knee, ank, 0.056, 0.042, cloth);
-    const off = new V3(s * 0.062, 0.012, 0); limb(jk, hip.clone().add(off), knee.clone().add(off), 0.012, 0.012, white, 5); // bande blanche de la combinaison
-    limb(jk, knee.clone().lerp(ank, 0.45), ank, 0.054, 0.05, bootM); add(jk, BX(0.1, 0.08, 0.25), bootM, s * 0.12, 0.035, 0.68); }
+    add(jk, BX(0.1, 0.05, 0.24), S('#6b4a2f', { roughness: 0.7 }), s * 0.12, 0.025, 0.68); } // sandales en cuir
   const arms = [];
   for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.22, 0.6, 0); a.rotation.x = -1.0; jk.add(a);
-    add(a, sph, shirt, 0, 0, 0, 0, 0, 0, 0.066); add(a, CY(0.058, 0.05, 0.28, 10), shirt, 0, -0.13, 0); add(a, CY(0.06, 0.059, 0.035, 10), white, 0, -0.08, 0); add(a, CY(0.047, 0.044, 0.1, 10), shirt, 0, -0.31, 0); add(a, sph, skin, 0, -0.33, 0, 0, 0, 0, 0.04); add(a, CY(0.042, 0.035, 0.25, 10), skin, 0, -0.4, 0); add(a, sph, skin, 0, -0.55, 0.01, 0, 0, 0, 0.04, 0.052, 0.03); arms.push(a); }
+    add(a, sph, shirt, 0, 0, 0, 0, 0, 0, 0.066); add(a, CY(0.058, 0.088, 0.3, 12), shirt, 0, -0.14, 0); add(a, CY(0.089, 0.089, 0.035, 12), S(trimOf(paint.shirt), { roughness: 0.6 }), 0, -0.29, 0); add(a, CY(0.036, 0.033, 0.12, 8), skin, 0, -0.3, 0); add(a, sph, skin, 0, -0.36, 0, 0, 0, 0, 0.04); add(a, CY(0.042, 0.035, 0.25, 10), skin, 0, -0.4, 0); add(a, sph, skin, 0, -0.55, 0.01, 0, 0, 0, 0.04, 0.052, 0.03); arms.push(a); }
   const stick = new THREE.Group(); stick.position.set(0, -0.55, 0); stick.scale.setScalar(0.85); arms[1].add(stick);
   const stA = S(paint.stick, { roughness: 0.5 }), stB = S('#8a6a44', { roughness: 0.8 });
   for (let k = 0; k < 7; k++) add(stick, CY(0.024, 0.027, 0.2, 8), k % 3 ? stB : stA, 0, -0.12 - k * 0.2, 0.02);
@@ -1910,7 +1968,7 @@ function updateCamera(dt) {
 function updateSun() { const t = state === 'menu' ? camera.position.clone().setY(0) : new V3(player.x, 0, player.z); sun.target.position.copy(t); sun.position.copy(t).addScaledVector(SUN_DIR, 200); sky.position.copy(camera.position); }
 
 /* ================= HUD ================= */
-const hSpeed = $('#hSpeed'), hPat = $('#hPat'), hTime = $('#hTime'), hRank = $('#hRank'), hLap = $('#hLap'), hCoins = $('#hCoins'), hElan = $('#hElan'), hBeat = $('#hBeat'), hJudge = $('#hJudge'), hMood = $('#hMood'), center = $('#center'), toastEl = $('#toast');
+const hGArc = $('#hGArc'), hKmh = $('#hKmh'), hPos = $('#hPos'), hPat = $('#hPat'), hTime = $('#hTime'), hRank = $('#hRank'), hLap = $('#hLap'), hCoins = $('#hCoins'), hElan = $('#hElan'), hBeat = $('#hBeat'), hJudge = $('#hJudge'), hMood = $('#hMood'), center = $('#center'), toastEl = $('#toast');
 const mapC = $('#map'), mg = mapC.getContext('2d'); let mapT = null;
 function mapTransform() { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const p of P) { a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.z); d = Math.max(d, p.z); } const s = 220 / Math.max(b - a, d - c); return { s, cx: (a + b) / 2, cz: (c + d) / 2 }; }
 const mx = x => 132 + (x - mapT.cx) * mapT.s, mz = z => 132 + (z - mapT.cz) * mapT.s;
@@ -1945,7 +2003,7 @@ function updateHUD(dt) {
   hCoins.textContent = '● ' + player.coins;
   hElan.querySelector('span').style.setProperty('--f', player.turboT > 0 ? (player.turboT / 1.6).toFixed(2) : player.elan.toFixed(2));
   hElan.classList.toggle('live', player.turboT > 0);
-  { const sp = clamp(Math.abs(player.speed) / (player.maxBase * 1.3), 0, 1), bad = player.mood === 'tetu' || player.mood === 'agace' || player.mood === 'nervW', pat = bad ? 0.04 : clamp(1 - player.irr, 0, 1); hSpeed.style.setProperty('--f', sp.toFixed(2)); hPat.style.setProperty('--f', pat.toFixed(2)); hPat.style.setProperty('--c', pat < 0.35 ? '#ff5a3c' : pat < 0.65 ? '#ffcf5a' : '#7fd36b'); }
+  { const sp = clamp(Math.abs(player.speed) / (player.maxBase * 1.3), 0, 1), bad = player.mood === 'tetu' || player.mood === 'agace' || player.mood === 'nervW', pat = bad ? 0.04 : clamp(1 - player.irr, 0, 1); hGArc.style.strokeDasharray = (sp * 100).toFixed(1) + ' 100'; hGArc.style.stroke = sp > 0.85 ? '#ff5a3c' : sp > 0.6 ? '#ffcf5a' : '#7fd36b'; hKmh.textContent = Math.round(Math.abs(player.speed) * 2.6); hPos.hidden = RACE.mode === 'livraison' || !!RACE.solo; hPos.innerHTML = 'Position <b>' + place + '</b>/' + rk.length; hPat.style.setProperty('--f', pat.toFixed(2)); hPat.style.setProperty('--c', pat < 0.35 ? '#ff5a3c' : pat < 0.65 ? '#ffcf5a' : '#7fd36b'); }
   const b = Snd.beat(); hBeat.style.setProperty('--s', (1 + 0.32 * Math.pow(1 - b.frac, 3)).toFixed(3)); hBeat.classList.toggle('hot', Math.abs(b.off) < BEAT_WIN);
   const md = player.mood === 'calme' && player.shieldT > 0 ? 'serein' : player.mood;
   if (md !== lastMood) { lastMood = md; hMood.className = 'chip mood ' + md; hMood.querySelector('span').textContent = MOODTXT[md]; if (md === 'calme') Snd.tense(0); }
@@ -2120,6 +2178,9 @@ function finishRace() {
   PROF.coins += coins; const lv0 = level(PROF.xp); PROF.xp += xp; const lv1 = level(PROF.xp);
   extra.push(line('Expérience', '+' + xp + (lv1 > lv0 ? ' · niveau ' + lv1 + ' !' : ''), lv1 > lv0 ? 'ok' : ''));
   saveProfile();
+  { const pd = $('#resPodium'), show = RACE.mode !== 'livraison' && !RACE.solo && rk.length >= 3; pd.hidden = !show;
+    if (show) { const TROPHY = '<svg viewBox="0 0 24 24" class="tro" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0zM5 4H2.5a3.5 3.5 0 0 0 4.6 4.4M19 4h2.5a3.5 3.5 0 0 1-4.6 4.4M10 13h4l.8 4H9.2zM7.5 18h9v3h-9z" fill="#ffd23f" stroke="#a8660c" stroke-width=".8"/></svg>';
+      pd.innerHTML = [1, 0, 2].map(k => { const r = rk[k]; return `<div class="pd p${k + 1}${r.isPlayer ? ' me' : ''}">${k === 0 ? TROPHY : ''}<span class="ic" style="--c:${r.paint.c}">${ICON}</span><b>${esc(r.paint.short)}</b><div class="blk">${k + 1}</div></div>`; }).join('') + (rk.indexOf(player) < 3 ? Array.from({ length: 26 }, (_, n) => `<i class="cf" style="left:${(n * 37) % 100}%;background:${['#1f8f3a', '#f2c230', '#d2382c', '#2b6fae'][n % 4]};animation-delay:${(n % 9) * 0.18}s"></i>`).join('') : ''); } }
   $('#resBody').innerHTML = rk.map((r, i) => { const t = r.finished ? fmt(r.finishTime) : '≈ ' + fmt(raceTime + ((LAPS + 1) * N - r.total) * SEG / Math.max(15, r.maxBase * 0.92)); return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ord(i + 1)}</td><td><span class="sw" style="background:${r.paint.c}"></span>${r.paint.label}</td><td>${t}</td></tr>`; }).join('');
   $('#resTitle').textContent = RACE.mode === 'livraison' ? (cargoList.filter(c => c.done).length === drops.length ? 'Toutes les livraisons sont faites !' : 'Tournée de livraison terminée') : RACE.solo ? 'Chrono : ' + fmt(player.finishTime) : place === 1 ? 'Sama mbaam, sama victoire !' : place <= 3 ? 'Sur le podium !' : 'Course terminée';
   $('#resEyebrow').textContent = CITY_LABEL[CIRCUITS[RACE.circuit].city] + ' · ' + CIRCUITS[RACE.circuit].short + ' · ' + ({ easy: 'Facile', normal: 'Normal', hard: 'Difficile' })[difficulty] + ' · ' + ({ quick: 'Course rapide', champ: 'Championnat', tour: 'Tournée', defi: 'Défi', livraison: 'Livraison' })[RACE.mode];
@@ -2188,14 +2249,14 @@ function render() {
     h = `<div><h1>COURSE <span>MBAAM</span></h1></div>
     <p class="slogan">« Sama mbaam, sama victoire ! »</p>${profLine()}
     <div class="modes">
-      <button class="mode main" data-act="go" data-to="quick"><b>Course rapide</b><small>5 villes, 11 circuits, 3 tours contre 5 charrettes</small></button>
-      <button class="mode" data-act="go" data-to="champ"><b>Championnat</b><small>3 courses, points cumulés</small></button>
-      <button class="mode" data-act="go" data-to="livraison"><b>Livraison</b><small>Parcours : 4 clients à livrer</small></button>
-      <button class="mode" data-act="go" data-to="tour"><b>Tournée</b><small>${nt}/${Object.keys(CIRCUITS).length} étapes</small></button>
-      <button class="mode" data-act="go" data-to="defis"><b>Défis</b><small>${nd}/${DEFIS.length} réussis</small></button>
-      <button class="mode" data-act="go" data-to="garage"><b>Garage</b><small>Âne, charrette, jockey</small></button>
-      <button class="mode" data-act="go" data-to="profile"><b>Profil</b><small>Statistiques et records</small></button>
-      <button class="mode" data-act="go" data-to="settings"><b>Paramètres</b><small>Son, graphismes, aide</small></button>
+      <button class="mode main" data-act="go" data-to="quick"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l11 6-11 6z" fill="currentColor"/></svg></i><b>Course rapide</b><small>5 villes, 11 circuits, 3 tours contre 5 charrettes</small></button>
+      <button class="mode" data-act="go" data-to="champ"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M10 13h4l1 4H9zM8 19h8v2H8z" fill="currentColor"/></svg></i><b>Championnat</b><small>3 courses, points cumulés</small></button>
+      <button class="mode" data-act="go" data-to="livraison"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" fill="none" stroke="currentColor" stroke-width="2"/></svg></i><b>Livraison</b><small>Parcours : 4 clients à livrer</small></button>
+      <button class="mode" data-act="go" data-to="tour"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a6 6 0 0 1 6 6c0 5-6 12-6 12S6 13 6 8a6 6 0 0 1 6-6z" fill="currentColor"/><circle cx="12" cy="8" r="2.3" fill="#0f4a30"/></svg></i><b>Tournée</b><small>${nt}/${Object.keys(CIRCUITS).length} étapes</small></button>
+      <button class="mode" data-act="go" data-to="defis"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg></i><b>Défis</b><small>${nd}/${DEFIS.length} réussis</small></button>
+      <button class="mode" data-act="go" data-to="garage"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5a5 5 0 0 0-5.8 6.6L3 15.8 5.2 18l5.7-5.7a5 5 0 0 0 6.6-5.8l-3 3-2.4-.6-.6-2.4z" fill="currentColor"/></svg></i><b>Garage</b><small>Âne, charrette, jockey</small></button>
+      <button class="mode" data-act="go" data-to="profile"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg></i><b>Profil</b><small>Statistiques et records</small></button>
+      <button class="mode" data-act="go" data-to="settings"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8 5.2v-3.4l-2.3-.5-.7-1.6 1.3-2-2.4-2.4-2 1.3-1.6-.7L11.7 2H8.3l-.5 2.3-1.6.7-2-1.3L1.8 6.1l1.3 2-.7 1.6L0 10.3v3.4l2.4.5.7 1.6-1.3 2 2.4 2.4 2-1.3 1.6.7.5 2.3h3.4l.5-2.3 1.6-.7 2 1.3 2.4-2.4-1.3-2 .7-1.6z" fill="currentColor" transform="translate(2 0) scale(.92)"/></svg></i><b>Paramètres</b><small>Son, graphismes, aide</small></button>
     </div>
     `;
   } else if (sc === 'quick') {
