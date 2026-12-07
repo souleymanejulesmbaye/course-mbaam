@@ -1407,7 +1407,7 @@ function addGlbDonkey(P, paint) {
 }
 function loadDonkeyModel() {
   if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return;
-  new THREE.GLTFLoader().load('models/ane.glb', g => {
+  new THREE.GLTFLoader().load('models/ane.json', g => {
     try { DONKEY_GLB = prepDonkey(g); } catch (e) { console.warn('âne 3D', e); return; }
     for (const r of racers) { const old = r.parts.root, vis = old.visible; scene.remove(old); r.parts = buildRig(r.paint); r.parts.root.visible = vis; syncVisual(r); }
     if (ghostRig) { scene.remove(ghostRig.root); ghostRig = null; }
