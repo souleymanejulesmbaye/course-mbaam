@@ -273,6 +273,7 @@ h1 span{color:#2fbf5a}
 @keyframes tro{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-4px) rotate(6deg)}}
 .podium .cf{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;animation:cf 2.4s linear infinite;opacity:.9}
 @keyframes cf{from{transform:translateY(0) rotate(0)}to{transform:translateY(190px) rotate(540deg)}}
+.netl{display:grid;gap:6px;margin:6px 0}.netl .line{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 14px var(--f-body);background:var(--sable);padding:9px 14px;border-radius:12px}.netl .line.ok{outline:2px solid var(--vert)}.netl .line b{font:16px var(--f-display);font-weight:400;color:var(--vert)}
 .resx .line{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 14px var(--f-body);background:var(--sable);padding:9px 14px;border-radius:12px}
 .resx .line b{font:18px var(--f-display);font-weight:400;color:var(--vert);white-space:nowrap}
 .resx .ok{background:#dff0dc}.resx .ko{background:#f6dfd8}
@@ -2316,7 +2317,7 @@ const mx = x => 132 + (x - mapT.cx) * mapT.s, mz = z => 132 + (z - mapT.cz) * ma
 const ord = n => n === 1 ? '1<sup>er</sup>' : n + '<sup>e</sup>';
 function toast(t, warn) { toastEl.textContent = t; toastEl.classList.toggle('warn', !!warn); toastEl.classList.add('show'); toastT = 1.4; }
 function judge(t, good) { hJudge.textContent = t; hJudge.style.color = good ? '#ffe08a' : '#fbf6ec'; hJudge.classList.add('show'); judgeT = 0.5; }
-function ranking() { return field.slice().sort((A, B) => { if (A.finished && B.finished) return A.finishTime - B.finishTime; if (A.finished) return -1; if (B.finished) return 1; return B.total - A.total; }); }
+function ranking() { return field.slice().sort((A, B) => { if (!!A.gone !== !!B.gone) return A.gone ? 1 : -1; if (A.finished && B.finished) return A.finishTime - B.finishTime; if (A.finished) return -1; if (B.finished) return 1; return B.total - A.total; }); }
 const ZCOL = { cote: '#8a827a', quai: '#b9ab95', piste: '#d8bf8e', ville: '#b9ab95' };
 function drawMap() {
   mg.clearRect(0, 0, 240, 240);
@@ -2423,19 +2424,21 @@ function startRace(conf) {
   Snd.init(); askTilt();
   difficulty = PROF.settings.diff; autoGas = PROF.settings.autoGas; $('#tGas').hidden = autoGas; document.body.classList.toggle('autogas', autoGas);
   LAPS = RACE.laps || 3;
+  if (RACE.mode !== 'online') netRestoreRacers();
   loadCircuit(RACE.circuit, () => {
-    setField(!!RACE.solo); placeOnGrid();
+    setField(!!RACE.solo); placeOnGrid(); if (RACE.mode === 'online') netSetupRacers();
     raceTime = 0; rankKey = ''; countT = 3.6; lastCount = 99; finishT = 0; lastPlace = 4; lastLapShown = 0; strikeQueued = 0; camReady = false; hits = 0; goodHits = 0; lastMood = ''; subT = 0; subEl.classList.remove('show');
     applyMoment(RACE.moment || 'jour'); loadCargo(RACE.mode === 'livraison' ? 4 : 0); setupDeliveries(); ghostRec = []; ghostAcc = 0; setupGhost();
     $('#hCargo').hidden = RACE.mode !== 'livraison';
     show(null); showRaceUI(true); Snd.music(2); Snd.tense(0);
-    if (field.length > 1 && RACE.mode !== 'defi') { state = 'intro'; introT = 0; introI = -1; $('#hud').hidden = true; $('#touch').hidden = true; $('#kbHint').hidden = true; }
+    if (RACE.mode === 'online') { countT = clamp((NET.startAt - srvNow()) / 1000 + 0.6, 0.7, 12); lastCount = 99; calibrateTilt(); state = 'countdown'; showTip(true); Snd.music(1); }
+    else if (field.length > 1 && RACE.mode !== 'defi') { state = 'intro'; introT = 0; introI = -1; $('#hud').hidden = true; $('#touch').hidden = true; $('#kbHint').hidden = true; }
     else { calibrateTilt(); state = 'countdown'; showTip(true); Snd.music(1); }
   });
 }
-function pause() { if (state !== 'race' && state !== 'countdown') return; state0 = state; state = 'paused'; show('pause'); Snd.music(0); }
+function pause() { if (state !== 'race' && state !== 'countdown') return; if (RACE.mode === 'online') { if (!document.hidden) toast('Pas de pause en ligne : la course continue'); return; } state0 = state; state = 'paused'; show('pause'); Snd.music(0); }
 function resume() { calibrateTilt(); state = state0; show(null); Snd.music(state === 'race' ? (player.lap === LAPS ? 3 : 2) : 1); }
-function toMenu(screen) { applyMoment('jour'); loadCargo(0); clearDeliveries(); if (ghostRig) ghostRig.root.visible = false; $('#introCard').hidden = true; state = 'menu'; menuScreen = screen || 'home'; pendingBuy = null; render(); show('menu'); showRaceUI(false); showTip(false); subEl.classList.remove('show'); center.textContent = ''; setField(false); LAPS = 3; placeOnGrid(); Snd.music(1); Snd.tense(0); }
+function toMenu(screen) { if (screen !== 'online' && NET.code) netLeave(); netRestoreRacers(); applyMoment('jour'); loadCargo(0); clearDeliveries(); if (ghostRig) ghostRig.root.visible = false; $('#introCard').hidden = true; state = 'menu'; menuScreen = screen || 'home'; pendingBuy = null; render(); show('menu'); showRaceUI(false); showTip(false); subEl.classList.remove('show'); center.textContent = ''; setField(false); LAPS = 3; placeOnGrid(); Snd.music(1); Snd.tense(0); }
 const line = (a, b, cls = '') => `<div class="line ${cls}"><span>${a}</span><b>${b}</b></div>`;
 function defiOk(d) { if (d.id === 'fantome') return !!ghostData && player.finishTime < ghostData.t; if (d.id === 'propre') return player.hits === 0; if (d.id === 'recolte') return player.coins >= 15; if (d.id === 'chrono') return player.finishTime <= d.target; if (d.id === 'rythme') return hits >= 20 && goodHits / hits >= 0.75; return false; }
 const cargoList = [];
@@ -2496,6 +2499,7 @@ function updateDeliveries(dt) {
   if (Math.hypot(r.x - d.x, r.z - d.z) < 4.4 && Math.abs(r.speed) < 5) { d.hold += dt; if (d.hold > 0.5) deliver(d); } else d.hold = 0;
   if (ahead > N / 2 && N - ahead > 14 / SEG) { d.missed = true; markDrop(d, '#d2382c'); toast('Client manqué : ' + d.name + ' (il fallait s\'arrêter dans le cercle)', true); Snd.thud(); }
 }
+function resRows(rk) { return rk.map((r, i) => { const t = r.gone ? 'parti' : r.finished ? fmt(r.finishTime) : '≈ ' + fmt(raceTime + ((LAPS + 1) * N - r.total) * SEG / Math.max(15, (r.net ? 22 : r.maxBase) * 0.92)); return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ord(i + 1)}</td><td><span class="sw" style="background:${r.paint.c}"></span>${esc(r.paint.label)}</td><td>${t}</td></tr>`; }).join(''); }
 function finishRace() {
   state = 'results'; Snd.music(1); Snd.tense(0); subEl.classList.remove('show');
   const rk = ranking(), place = rk.indexOf(player) + 1, extra = [];
@@ -2523,9 +2527,9 @@ function finishRace() {
   { const pd = $('#resPodium'), show = RACE.mode !== 'livraison' && !RACE.solo && rk.length >= 3; pd.hidden = !show;
     if (show) { const TROPHY = '<svg viewBox="0 0 24 24" class="tro" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0zM5 4H2.5a3.5 3.5 0 0 0 4.6 4.4M19 4h2.5a3.5 3.5 0 0 1-4.6 4.4M10 13h4l.8 4H9.2zM7.5 18h9v3h-9z" fill="#ffd23f" stroke="#a8660c" stroke-width=".8"/></svg>';
       pd.innerHTML = [1, 0, 2].map(k => { const r = rk[k]; return `<div class="pd p${k + 1}${r.isPlayer ? ' me' : ''}">${k === 0 ? TROPHY : ''}<span class="ic" style="--c:${r.paint.c}">${ICON}</span><b>${esc(r.paint.short)}</b><div class="blk">${k + 1}</div></div>`; }).join('') + (rk.indexOf(player) < 3 ? Array.from({ length: 26 }, (_, n) => `<i class="cf" style="left:${(n * 37) % 100}%;background:${['#1f8f3a', '#f2c230', '#d2382c', '#2b6fae'][n % 4]};animation-delay:${(n % 9) * 0.18}s"></i>`).join('') : ''); } }
-  $('#resBody').innerHTML = rk.map((r, i) => { const t = r.finished ? fmt(r.finishTime) : '≈ ' + fmt(raceTime + ((LAPS + 1) * N - r.total) * SEG / Math.max(15, r.maxBase * 0.92)); return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ord(i + 1)}</td><td><span class="sw" style="background:${r.paint.c}"></span>${r.paint.label}</td><td>${t}</td></tr>`; }).join('');
+  $('#resBody').innerHTML = resRows(rk);
   $('#resTitle').textContent = RACE.mode === 'livraison' ? (cargoList.filter(c => c.done).length === drops.length ? 'Toutes les livraisons sont faites !' : 'Tournée de livraison terminée') : RACE.solo ? 'Chrono : ' + fmt(player.finishTime) : place === 1 ? 'Sama mbaam, sama victoire !' : place <= 3 ? 'Sur le podium !' : 'Course terminée';
-  $('#resEyebrow').textContent = CITY_LABEL[CIRCUITS[RACE.circuit].city] + ' · ' + CIRCUITS[RACE.circuit].short + ' · ' + ({ easy: 'Facile', normal: 'Normal', hard: 'Difficile' })[difficulty] + ' · ' + ({ quick: 'Course rapide', champ: 'Championnat', tour: 'Tournée', defi: 'Défi', livraison: 'Livraison' })[RACE.mode];
+  $('#resEyebrow').textContent = CITY_LABEL[CIRCUITS[RACE.circuit].city] + ' · ' + CIRCUITS[RACE.circuit].short + ' · ' + ({ easy: 'Facile', normal: 'Normal', hard: 'Difficile' })[difficulty] + ' · ' + ({ quick: 'Course rapide', champ: 'Championnat', tour: 'Tournée', defi: 'Défi', livraison: 'Livraison', online: 'En ligne' })[RACE.mode];
   $('#resCoins').textContent = '+' + coins; $('#resDetail').textContent = player.coins + ' ramassées × 5 + ' + bonus + ' de classement' + (coins > player.coins * 5 + bonus ? ' + récompenses' : '');
   $('#resRhythm').textContent = hits ? Math.round(goodHits / hits * 100) + ' %' : '–'; $('#resRhythmDetail').textContent = hits ? goodHits + ' justes sur ' + hits + ' coups' : 'Aucun coup de bâton cette fois';
   $('#resExtra').innerHTML = extra.join('') + champTable;
@@ -2534,11 +2538,157 @@ function finishRace() {
   if (RACE.mode === 'champ') btns = CHAMP && CHAMP.i < CHAMP.list.length - 1 ? B('next', 'Course suivante') + B('home', 'Menu', 1) : B('home', 'Menu');
   if (RACE.mode === 'tour') btns = B('again', 'Rejouer') + B('tour', 'Tournée', 1);
   if (RACE.mode === 'defi') btns = B('again', 'Réessayer') + B('defis', 'Défis', 1);
+  if (RACE.mode === 'online') { btns = B('lobby', 'Retour au salon') + B('home', 'Quitter', 1); NET.resT = 1; }
   $('#resBtns').innerHTML = btns;
   show('results'); showRaceUI(false);
 }
 $('#resBtns').addEventListener('click', e => { const b = e.target.closest('[data-res]'); if (!b) return; const a = b.dataset.res;
-  if (a === 'again') startRace(); else if (a === 'next') { CHAMP.i++; startRace({ mode: 'champ', circuit: CHAMP.list[CHAMP.i], laps: 3 }); } else toMenu(a === 'home' ? 'home' : a); });
+  if (a === 'lobby') { if (NET.code) toMenu('online'); else toMenu('home'); } else if (a === 'again') startRace(); else if (a === 'next') { CHAMP.i++; startRace({ mode: 'champ', circuit: CHAMP.list[CHAMP.i], laps: 3 }); } else toMenu(a === 'home' ? 'home' : a); });
+
+/* ================= En ligne : Firebase Realtime Database (REST + flux, sans bibliothèque) ================= */
+// Configuration du projet Firebase (console Firebase > Paramètres du projet > Vos applications > Web)
+const FIREBASE = Object.assign({ apiKey: '', databaseURL: '' }, store.get('mbaam.fbtest', {}));
+const NET = { code: '', uid: '', host: false, room: null, es: null, off: 0, err: '', busy: false, lastStart: 0, sendT: 0, sending: false, others: [], startAt: 0, beat: null, codeIn: '', renderQ: false, resT: 0 };
+const netReady = () => !!(FIREBASE.apiKey && FIREBASE.databaseURL);
+const netBlocked = /claude|anthropic/i.test(location.hostname); // les pages d'artifact ne peuvent joindre aucun serveur extérieur
+const CODEAB = 'ABCDEFGHJKMNPQRSTUVWXYZ', NETKEY = 'mbaam.net';
+const AUTH_URL = FIREBASE.authURL || 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=';
+const TOKEN_URL = FIREBASE.tokenURL || 'https://securetoken.googleapis.com/v1/token?key=';
+async function netAuth() {
+  let a = store.get(NETKEY, null); const now = Date.now();
+  if (a && a.token && a.exp > now + 60000) return a;
+  if (a && a.refresh) { try { const r = await fetch(TOKEN_URL + FIREBASE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refresh) });
+    if (r.ok) { const j = await r.json(); a = { uid: j.user_id, token: j.id_token, refresh: j.refresh_token, exp: now + (+j.expires_in || 3600) * 1000 }; store.set(NETKEY, a); return a; } } catch (e) {} }
+  const r = await fetch(AUTH_URL + FIREBASE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+  if (!r.ok) throw new Error('connexion refusée (' + r.status + ')');
+  const j = await r.json(); a = { uid: j.localId, token: j.idToken, refresh: j.refreshToken, exp: now + (+j.expiresIn || 3600) * 1000 }; store.set(NETKEY, a); return a;
+}
+const dbu = path => FIREBASE.databaseURL.replace(/\/$/, '') + '/' + path + '.json';
+async function fb(path, method = 'GET', body, silent) {
+  const a = await netAuth(), r = await fetch(dbu(path) + '?auth=' + encodeURIComponent(a.token) + (silent ? '&print=silent' : ''), { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'accès refusé par le serveur' : 'erreur serveur ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+const SV = { '.sv': 'timestamp' }, srvNow = () => Date.now() + NET.off;
+const roomP = (sub = '') => 'rooms/' + NET.code + (sub ? '/' + sub : '');
+// le salon est recopié en mémoire et tenu à jour par le flux (événements put et patch)
+function applyAt(keys, val) {
+  if (!keys.length) { NET.room = val && typeof val === 'object' ? val : {}; return; }
+  let o = NET.room = NET.room || {};
+  for (let i = 0; i < keys.length - 1; i++) { if (!o[keys[i]] || typeof o[keys[i]] !== 'object') o[keys[i]] = {}; o = o[keys[i]]; }
+  const k = keys[keys.length - 1]; if (val === null) delete o[k]; else o[k] = val;
+}
+function netClose() { if (NET.es) { NET.es.close(); NET.es = null; } }
+async function netListen() {
+  netClose(); const a = await netAuth(), es = new EventSource(dbu(roomP()) + '?auth=' + encodeURIComponent(a.token)); NET.es = es;
+  const h = (ev, patch) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || es !== NET.es) return; const ks = String(m.path || '/').split('/').filter(Boolean);
+    if (patch && m.data && typeof m.data === 'object') { for (const k in m.data) applyAt(ks.concat(k.split('/').filter(Boolean)), m.data[k]); } else applyAt(ks, m.data); netChanged(ks[0]); };
+  es.addEventListener('put', e => h(e, false)); es.addEventListener('patch', e => h(e, true));
+  es.addEventListener('auth_revoked', () => { const a2 = store.get(NETKEY, {}); a2.exp = 0; store.set(NETKEY, a2); if (NET.code) netListen().catch(() => {}); });
+  es.addEventListener('cancel', () => { netLeave('Le serveur a fermé l\'accès au salon'); });
+}
+// nom, couleurs et âne d'un autre joueur : on ne garde que des valeurs connues
+const cleanName = v => String(v || '').replace(/[^0-9A-Za-zÀ-ÖØ-öø-ÿ _.-]/g, '').trim().slice(0, 14) || 'Joueur';
+const cleanCol = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : d;
+function netPaint(pl) { const q = (pl && pl.paint) || {}, prof = DONKEYS[q.prof] ? q.prof : 'placide', name = cleanName(pl && pl.name);
+  return { c: cleanCol(q.c, '#2b6fae'), label: name, short: name, coat: DONKEYS[prof].coat, shirt: cleanCol(q.shirt, '#2b6fae'), stick: cleanCol(q.stick, '#e0b23a'), toc: 1, scheme: SCHEMES[q.scheme] ? q.scheme : 'senegal', hat: HATS[q.hat] ? q.hat : 'paille', prof }; }
+function netPlayers() { const m = (NET.room && NET.room.meta) || {}, pl = (NET.room && NET.room.players) || {}, lim = srvNow() - 70000;
+  return Object.entries(pl).filter(([, v]) => v && (v.at || 0) >= (m.t || 0) && (v.at || 0) > lim).map(([uid, v]) => ({ uid, name: cleanName(v.name), v })).sort((a, b) => (a.v.at0 || 0) - (b.v.at0 || 0) || (a.uid < b.uid ? -1 : 1)); }
+function netRender() { if (NET.renderQ) return; NET.renderQ = true; requestAnimationFrame(() => { NET.renderQ = false; if (state === 'menu' && menuScreen === 'online') render(); }); }
+function netChanged(top) {
+  const m = NET.room && NET.room.meta;
+  if (!m || m.state === 'closed') { if (NET.code && (!top || top === 'meta')) netLeave(m ? 'L\'hôte a fermé le salon' : 'Ce salon n\'existe plus'); return; }
+  NET.host = m.host === NET.uid;
+  if (top === 'st' || top === 'clk') return;
+  if (m.state === 'race' && m.startAt && m.startAt !== NET.lastStart && (state === 'menu' || state === 'results') && Array.isArray(m.roster) && m.roster.includes(NET.uid) && m.startAt > srvNow() - 3000) netStartRace();
+  if (state === 'menu' && menuScreen === 'online') { if (m.circuit && CIRCUITS[m.circuit] && m.circuit !== curCircuit) loadCircuit(m.circuit); netRender(); }
+}
+async function netClock() { const t0 = Date.now(), v = await fb(roomP('clk/' + NET.uid), 'PUT', SV), t1 = Date.now(); if (typeof v === 'number') NET.off = v - (t0 + t1) / 2; }
+async function netEnter(code) {
+  NET.code = code; NET.room = null; NET.lastStart = 0;
+  await netClock();
+  await fb(roomP('players/' + NET.uid), 'PUT', { name: cleanName(PROF.name), paint: playerPaint(), at: SV, at0: SV });
+  clearInterval(NET.beat); NET.beat = setInterval(() => { if (NET.code) fb(roomP('players/' + NET.uid + '/at'), 'PUT', SV, true).catch(() => {}); }, 20000);
+  await netListen();
+}
+async function netCreate() {
+  const a = await netAuth(); NET.uid = a.uid;
+  for (let t = 0; t < 10; t++) {
+    const code = Array.from({ length: 4 }, () => CODEAB[Math.floor(Math.random() * CODEAB.length)]).join('');
+    const ex = await fb('rooms/' + code + '/meta');
+    if (ex && ex.host !== a.uid && srvNow() - (ex.t || 0) < 6 * 3600e3) continue;
+    await fb('rooms/' + code + '/meta', 'PUT', { host: a.uid, circuit: selCirc, laps: 3, moment: selMoment, bots: PROF.settings.netBots !== false, state: 'lobby', t: SV });
+    await netEnter(code); return;
+  }
+  throw new Error('aucun code libre, réessayez');
+}
+async function netJoin(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 4) throw new Error('le code a 4 lettres');
+  const a = await netAuth(); NET.uid = a.uid;
+  const m = await fb('rooms/' + code + '/meta'); if (!m || m.state === 'closed') throw new Error('aucun salon avec ce code');
+  const pl = await fb('rooms/' + code + '/players') || {}, n = Object.entries(pl).filter(([u, v]) => u !== a.uid && v && (v.at || 0) >= (m.t || 0) && (v.at || 0) > Date.now() - 70000).length;
+  if (n >= 6) throw new Error('ce salon est plein (6 joueurs)');
+  await netEnter(code);
+}
+function netLeave(msg) {
+  const code = NET.code, wasHost = NET.host; NET.code = ''; netClose(); clearInterval(NET.beat); NET.room = null; NET.host = false;
+  if (code) { fb('rooms/' + code + '/players/' + NET.uid, 'DELETE', undefined, true).catch(() => {}); if (wasHost) fb('rooms/' + code + '/meta/state', 'PUT', 'closed', true).catch(() => {}); }
+  if (msg) { NET.err = msg; if (state === 'race' || state === 'countdown' || state === 'finished') toast(msg, true); }
+  if (state === 'menu' && menuScreen === 'online') render();
+}
+async function netLaunch() {
+  const m = NET.room.meta, roster = netPlayers().map(p => p.uid).slice(0, 6);
+  if (roster.length < 2 && !m.bots) throw new Error('il faut au moins 2 joueurs');
+  await fb(roomP('meta'), 'PATCH', { state: 'race', startAt: Math.round(srvNow() + 7000), roster });
+}
+function netStartRace() {
+  const m = NET.room.meta; NET.lastStart = NET.startAt = m.startAt; NET.host = m.host === NET.uid;
+  const humans = m.roster.slice(0, 6), bots = m.bots ? 6 - humans.length : 0;
+  NET.order = humans.concat(Array.from({ length: bots }, (_, k) => 'b' + k)); NET.others = NET.order.filter(u => u !== NET.uid);
+  NET.err = ''; startRace({ mode: 'online', circuit: CIRCUITS[m.circuit] ? m.circuit : 'quai', laps: 3, moment: MOMENTS[m.moment] ? m.moment : 'jour' });
+}
+function rebuildRacer(r, paint) {
+  const old = r.parts.root; scene.remove(old);
+  old.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && m.map !== FLAG && m.map !== plank && m.map !== shadowTex) m.map.dispose(); m.dispose(); }); });
+  r.paint = paint; r.parts = buildRig(paint); r.k = kFor(paint.prof); syncVisual(r);
+}
+// les places 1 à 5 : autres joueurs puis charrettes de l'ordinateur (pilotées par l'hôte)
+function netSetupRacers() {
+  const pl = (NET.room && NET.room.players) || {};
+  racers.forEach((r, i) => { if (!i) return; const id = NET.others[i - 1]; r.netId = id || null; r.net = !!id && (id[0] !== 'b' || !NET.host); r.netLast = null; r.netSeen = clock; r.gone = false;
+    const want = id && id[0] !== 'b' ? netPaint(pl[id]) : PAINT[i];
+    if (r.paint !== want && JSON.stringify(r.paint) !== JSON.stringify(want)) rebuildRacer(r, want); });
+  player.paint = Object.assign({}, player.paint, { short: cleanName(PROF.name), label: cleanName(PROF.name) + ' (vous)' });
+  field = racers.slice(0, 1 + NET.others.length); racers.forEach((r, i) => { r.parts.root.visible = i < field.length; });
+  // grille commune à tous : place selon l'ordre du salon
+  NET.order.forEach((id, slot) => { const r = id === NET.uid ? player : racers[1 + NET.others.indexOf(id)]; if (!r) return; const row = Math.floor(slot / 2), side = slot % 2 ? 4.5 : -4.5, i = N - 7 - row * 7, p = at(i, side);
+    Object.assign(r, { x: p.x, z: p.z, heading: ANG[i], idx: i, lat: side, lane: side, baseLane: side, total: i }); syncVisual(r); });
+}
+function netRestoreRacers() {
+  if (player.paint.short !== playerPaint().short) player.paint = playerPaint();
+  racers.forEach((r, i) => { if (!i) return; r.net = false; r.netId = null; r.gone = false; if (r.paint !== PAINT[i]) rebuildRacer(r, PAINT[i]); });
+}
+const netPack = r => ({ x: Math.round(r.x * 100) / 100, z: Math.round(r.z * 100) / 100, y: Math.round(r.y * 100) / 100, h: Math.round(r.heading * 1000) / 1000, s: Math.round(r.speed * 100) / 100, l: r.lap, i: r.idx, f: r.finished ? 1 : 0, t: Math.round(r.finishTime * 1000) / 1000, u: r.turboT > 0 ? 1 : 0 });
+function netTick(dt) {
+  if (!NET.code) return;
+  NET.sendT -= dt;
+  if (NET.sendT <= 0 && !NET.sending && state !== 'menu') { NET.sendT = 0.15; NET.sending = true;
+    const done = () => { NET.sending = false; };
+    if (NET.host) { const o = { [NET.uid]: netPack(player) }; for (const r of field) if (!r.isPlayer && r.netId && r.netId[0] === 'b') o[r.netId] = netPack(r); fb(roomP('st'), 'PATCH', o, true).then(done, done); }
+    else fb(roomP('st/' + NET.uid), 'PUT', netPack(player), true).then(done, done); }
+  if (state === 'results') { NET.resT -= dt; if (NET.resT <= 0) { NET.resT = 1; $('#resBody').innerHTML = resRows(ranking()); } }
+}
+function netDrive(r, dt) {
+  const s = NET.room && NET.room.st && NET.room.st[r.netId];
+  if (!s || typeof s.x !== 'number') return;
+  if (s !== r.netLast) { r.netLast = s; r.netAge = 0; r.netSeen = clock; } r.netAge += dt;
+  const lead = Math.min(r.netAge, 0.5), tx = s.x + Math.sin(s.h) * s.s * lead, tz = s.z + Math.cos(s.h) * s.s * lead, k = 1 - Math.exp(-dt * 8);
+  if (Math.hypot(tx - r.x, tz - r.z) > 15) { r.x = tx; r.z = tz; r.heading = s.h; } else { r.x += (tx - r.x) * k; r.z += (tz - r.z) * k; }
+  const dh = wrapA(s.h - r.heading); r.yawRate = -dh * 4; r.heading += dh * k; r.speed = s.s || 0; r.y = Math.max(0, s.y || 0); r.turboT = s.u ? 0.2 : 0;
+  updateProgress(r); const ni = s.i | 0; r.lap = (s.l | 0) + (r.idx < N * 0.2 && ni > N * 0.8 ? 1 : r.idx > N * 0.8 && ni < N * 0.2 ? -1 : 0); r.total = r.lap * N + r.idx;
+  if (s.f && !r.finished) { r.finished = true; r.finishTime = s.t || raceTime; }
+  r.gone = clock - r.netSeen > 10; r.parts.root.visible = !r.gone;
+}
 
 /* ================= Menus ================= */
 const mInner = $('#mInner');
@@ -2592,6 +2742,7 @@ function render() {
     <p class="slogan">« Sama mbaam, sama victoire ! »</p>${profLine()}
     <div class="modes">
       <button class="mode main" data-act="go" data-to="quick"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l11 6-11 6z" fill="currentColor"/></svg></i><b>Course rapide</b><small>5 villes, 11 circuits, 3 tours contre 5 charrettes</small></button>
+      <button class="mode" data-act="go" data-to="online"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><circle cx="16.5" cy="9" r="2.6" fill="currentColor"/><path d="M2 19a6 6 0 0 1 12 0zM13 19a4.6 4.6 0 0 1 9 0z" fill="currentColor"/></svg></i><b>En ligne</b><small>Contre tes amis, avec un code</small></button>
       <button class="mode" data-act="go" data-to="champ"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M10 13h4l1 4H9zM8 19h8v2H8z" fill="currentColor"/></svg></i><b>Championnat</b><small>3 courses, points cumulés</small></button>
       <button class="mode" data-act="go" data-to="livraison"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" fill="none" stroke="currentColor" stroke-width="2"/></svg></i><b>Livraison</b><small>Parcours : 4 clients à livrer</small></button>
       <button class="mode" data-act="go" data-to="tour"><i class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a6 6 0 0 1 6 6c0 5-6 12-6 12S6 13 6 8a6 6 0 0 1 6-6z" fill="currentColor"/><circle cx="12" cy="8" r="2.3" fill="#0f4a30"/></svg></i><b>Tournée</b><small>${nt}/${Object.keys(CIRCUITS).length} étapes</small></button>
@@ -2604,6 +2755,29 @@ function render() {
   } else if (sc === 'quick') {
     const REC = id => PROF.best[id] ? tag('Record ' + fmt(PROF.best[id]), 'done') : '';
     h = head('Course rapide') + `<div class="setup"><div>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${diffSeg()}${momentSeg()}${autoSeg()}<label class="check"><input type="checkbox" data-set="ghost" ${PROF.settings.ghost ? 'checked' : ''}> Contre mon fantôme${store.get('mbaam.ghost.' + selCirc, null) ? ' (' + fmt(store.get('mbaam.ghost.' + selCirc, null).t) + ')' : ''}</label></div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-quick">Lancer la course</button></div>`;
+  } else if (sc === 'online') {
+    const opts = () => `<div class="opts">${circuitsOf(selCity).map(id => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${CIRCUITS[id].name}</b></span><span class="desc">${CIRCUITS[id].desc}</span></button>`).join('')}</div>`;
+    const err = NET.err ? `<p class="note" style="color:#c8302a;font-size:13px">${esc(NET.err)}</p>` : '', dis = NET.busy ? 'disabled' : '';
+    if (netBlocked) h = head('En ligne') + `<p class="note" style="font-size:14px">Ici, le jeu ne peut pas se connecter au serveur des courses en ligne. Jouez en ligne depuis l'application Android Course Mbaam ou depuis le site du jeu.</p>`;
+    else if (!netReady()) h = head('En ligne') + `<p class="note" style="font-size:14px">Le mode en ligne n'est pas encore branché : il attend la configuration du serveur de jeu (Firebase).</p>`;
+    else if (!NET.code) h = head('En ligne') + `<div class="setup"><div>
+      <label class="field">Ton pseudo<input type="text" maxlength="14" value="${esc(PROF.name)}" data-set="name" autocomplete="off"></label>
+      <div class="fieldlabel" style="margin-top:12px">Rejoindre des amis</div>
+      <div class="row"><label class="field" style="flex:1 1 120px">Code du salon<input type="text" id="netCode" maxlength="4" value="${esc(NET.codeIn)}" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px;font-size:22px"></label><button class="btn" data-act="net-join" ${dis}>Rejoindre</button></div>
+      ${err}</div><div>
+      <div class="fieldlabel">Ou créer une course</div>${citySeg()}${opts()}${momentSeg()}
+      <label class="check"><input type="checkbox" data-set="netBots" ${PROF.settings.netBots !== false ? 'checked' : ''}> Compléter avec des charrettes de l'ordinateur</label>
+      <div class="go"><button class="btn" data-act="net-create" ${dis}>Créer le salon</button></div></div></div>`;
+    else { const m = (NET.room && NET.room.meta) || {}, pls = netPlayers(), inRace = m.state === 'race' && Array.isArray(m.roster) && !m.roster.includes(NET.uid) && m.startAt > srvNow() - 600000;
+      const list = pls.map(p => `<div class="line ${p.uid === NET.uid ? 'ok' : ''}"><span>${esc(p.name)}${p.uid === m.host ? ' · hôte' : ''}${p.uid === NET.uid ? ' (vous)' : ''}</span><b>${esc(DONKEYS[(p.v.paint || {}).prof] ? DONKEYS[p.v.paint.prof].nom : '')}</b></div>`).join('');
+      const nb = m.bots ? Math.max(0, 6 - pls.length) : 0, c = CIRCUITS[m.circuit] || CIRCUITS.quai;
+      h = head('Salon en ligne') + `<div class="setup"><div>
+        <p class="note" style="font-size:14px">Code à donner à tes amis :</p><p style="font:52px var(--f-display);letter-spacing:10px;margin:2px 0 8px;color:var(--vert)">${esc(NET.code)}</p>
+        <div class="fieldlabel">Joueurs (${pls.length}/6)</div><div class="netl">${list || '<p class="note">Connexion…</p>'}</div>${nb ? `<p class="note">+ ${nb} charrette${nb > 1 ? 's' : ''} de l'ordinateur</p>` : ''}
+        ${err}</div><div>
+        <div class="fieldlabel">Circuit</div>${NET.host ? citySeg() + opts() : `<p class="note" style="font-size:14px"><b>${esc(CITY_LABEL[c.city])} · ${esc(c.name)}</b><br>${esc(c.desc)}</p>`}
+        <div class="go">${inRace ? '<p class="note" style="font-size:14px">Une course est en cours : vous jouerez la suivante.</p>' : NET.host ? `<button class="btn" data-act="net-launch" ${dis || (pls.length < 2 && !m.bots ? 'disabled' : '')}>Lancer la course</button>` : '<p class="note" style="font-size:14px">En attente du départ donné par l\'hôte…</p>'}
+        <button class="btn ghost" data-act="net-leave" style="margin-top:8px">Quitter le salon</button></div></div></div>`; }
   } else if (sc === 'livraison') {
     const REC = () => '';
     h = head('Livraison') + `<div class="setup"><div><p class="note" style="font-size:13px">Seul sur un tour, 4 clients à livrer : arrêtez-vous dans chaque cercle jaune. 50 pièces par colis.</p>${citySeg()}${`<div class="opts">${circuitsOf(selCity).map(id => [id, CIRCUITS[id]]).map(([id, c]) => `<button class="opt ${selCirc === id ? 'sel' : ''}" data-act="circ" data-id="${id}"><span class="top"><b>${c.name}</b>${REC(id)}</span><span class="desc">${c.desc}</span></button>`).join('')}</div>`}${momentSeg()}${autoSeg()}</div><div>${donkeySeg()}</div></div><div class="go"><button class="btn" data-act="start-livraison">Charger la charrette</button></div>`;
@@ -2659,13 +2833,16 @@ mInner.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const d = b.dataset; Snd.init();
   const pick2 = (fn) => { fn(); saveProfile(); rebuildPlayer(); render(); };
   switch (d.act) {
-    case 'go': menuScreen = d.to; pendingBuy = null; resetAsk = false; if (curCircuit) { selCirc = curCircuit; selCity = CIRCUITS[curCircuit].city; } render(); mInner.scrollTop = 0; mInner.scrollIntoView && $('#menu').scrollTo(0, 0); break;
-    case 'circ': selCirc = d.id; render(); loadCircuit(d.id); break;
+    case 'go': if (d.to !== 'online' && NET.code) netLeave(); NET.err = ''; if (d.to === 'online' && NET.code && NET.room && NET.room.meta && CIRCUITS[NET.room.meta.circuit]) curCircuit && loadCircuit(NET.room.meta.circuit); menuScreen = d.to; pendingBuy = null; resetAsk = false; if (curCircuit) { selCirc = curCircuit; selCity = CIRCUITS[curCircuit].city; } render(); mInner.scrollTop = 0; mInner.scrollIntoView && $('#menu').scrollTo(0, 0); break;
+    case 'circ': selCirc = d.id; render(); loadCircuit(d.id); if (menuScreen === 'online' && NET.code && NET.host) fb(roomP('meta/circuit'), 'PUT', selCirc, true).catch(() => {}); break;
+    case 'net-create': case 'net-join': case 'net-launch': { if (NET.busy) break; NET.busy = true; NET.err = ''; if (d.act === 'net-join') { const ci = $('#netCode'); NET.codeIn = ci ? ci.value : ''; } render();
+      (d.act === 'net-create' ? netCreate() : d.act === 'net-join' ? netJoin(NET.codeIn) : netLaunch()).catch(e => { NET.err = 'Impossible : ' + (e && e.message || 'pas de connexion'); if (d.act !== 'net-launch') netLeave(); }).finally(() => { NET.busy = false; if (menuScreen === 'online' && state === 'menu') render(); }); break; }
+    case 'net-leave': netLeave(); NET.err = ''; render(); break;
     case 'start-quick': startRace({ mode: 'quick', circuit: selCirc, laps: 3, moment: selMoment, ghost: !!PROF.settings.ghost }); break;
     case 'start-livraison': startRace({ mode: 'livraison', circuit: selCirc, laps: 1, solo: true, moment: selMoment }); break;
-    case 'moment': selMoment = d.v; render(); break;
+    case 'moment': selMoment = d.v; render(); if (menuScreen === 'online' && NET.code && NET.host) fb(roomP('meta/moment'), 'PUT', selMoment, true).catch(() => {}); break;
     case 'start-champ': { const list = circuitsOf(selCity); CHAMP = { list, i: 0, pts: [0, 0, 0, 0, 0, 0] }; startRace({ mode: 'champ', circuit: list[0], laps: 3 }); break; }
-    case 'city': selCity = d.v; selCirc = circuitsOf(selCity)[0]; render(); if (menuScreen !== 'champ') loadCircuit(selCirc); break;
+    case 'city': selCity = d.v; selCirc = circuitsOf(selCity)[0]; render(); if (menuScreen !== 'champ') loadCircuit(selCirc); if (menuScreen === 'online' && NET.code && NET.host) fb(roomP('meta/circuit'), 'PUT', selCirc, true).catch(() => {}); break;
     case 'start-tour': startRace({ mode: 'tour', circuit: d.id, laps: 3 }); break;
     case 'start-defi': { const df = DEFIS.find(x => x.id === d.id); startRace({ mode: 'defi', defi: df.id, circuit: df.circuit, laps: df.laps, solo: !!df.solo, ghost: !!df.ghost }); break; }
     case 'tab': gTab = d.tab; pendingBuy = null; render(); break;
@@ -2685,7 +2862,7 @@ mInner.addEventListener('click', e => {
 mInner.addEventListener('change', e => {
   const t = e.target, k = t.dataset.set; if (!k) return;
   const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
-  if (k === 'name') { PROF.name = String(v).trim().slice(0, 18) || 'Joueur'; }
+  if (k === 'name') { PROF.name = String(v).trim().slice(0, 18) || 'Joueur'; if (NET.code) fb(roomP('players/' + NET.uid + '/name'), 'PUT', cleanName(PROF.name), true).catch(() => {}); }
   else if (k === 'q') { PROF.settings.q = quality = v; applyQuality(); }
   else if (k === 'vmusic') { PROF.settings.music = v / 100; Snd.vol(PROF.settings.music, PROF.settings.sfx); }
   else if (k === 'tiltSensR') { PROF.settings.tiltSens = 50 - v; }
@@ -2729,11 +2906,12 @@ function frame(now) {
     const pc = state === 'race' ? playerControl() : { throttle: 0.6, brake: 0, steer: 0 };
     if (player.finished) { const ai = aiControl(player, dt); pc.steer = ai.steer; pc.throttle = 1; player.maxBase = 16; }
     stepRacer(player, pc, dt); if (state === 'race') { recordGhost(dt); cargoTurns(dt); }
-    for (const r of field) if (!r.isPlayer) stepRacer(r, aiControl(r, dt), dt);
+    for (const r of field) if (!r.isPlayer) { if (r.net) netDrive(r, dt); else stepRacer(r, aiControl(r, dt), dt); }
     racerCollisions();
     if (state === 'race' && player.finished) { state = 'finished'; finishT = 0; center.textContent = 'Arrivée !'; center.classList.remove('pop'); void center.offsetWidth; center.classList.add('pop'); Snd.applause(); say(ranking()[0] === player ? 'victoire' : 'arrivee'); }
     if (state === 'finished') { finishT += dt; if (finishT > 2.6) { center.textContent = ''; finishRace(); } }
   }
+  if (RACE.mode === 'online') netTick(dt);
   if (state !== 'race') strikeQueued = 0;
   if (subT > 0) { subT -= dt; if (subT <= 0) { subEl.classList.remove('show'); subPrio = 0; } }
   updateWorld(dt);
