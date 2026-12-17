@@ -2760,6 +2760,7 @@ function render() {
     const err = NET.err ? `<p class="note" style="color:#c8302a;font-size:13px">${esc(NET.err)}</p>` : '', dis = NET.busy ? 'disabled' : '';
     if (netBlocked) h = head('En ligne') + `<p class="note" style="font-size:14px">Ici, le jeu ne peut pas se connecter au serveur des courses en ligne. Jouez en ligne depuis l'application Android Course Mbaam ou depuis le site du jeu.</p>`;
     else if (!netReady()) h = head('En ligne') + `<p class="note" style="font-size:14px">Le mode en ligne n'est pas encore branché : il attend la configuration du serveur de jeu (Firebase).</p>`;
+    else if (!NET.code && navigator.onLine === false) h = head('En ligne') + `<p class="note" style="font-size:14px">Pas de connexion internet. Les courses en ligne en ont besoin, mais tous les autres modes (course rapide, championnat, tournée, défis, livraison) marchent sans connexion.</p><div class="go"><button class="btn" data-act="go" data-to="online">Réessayer</button></div>`;
     else if (!NET.code) h = head('En ligne') + `<div class="setup"><div>
       <label class="field">Ton pseudo<input type="text" maxlength="14" value="${esc(PROF.name)}" data-set="name" autocomplete="off"></label>
       <div class="fieldlabel" style="margin-top:12px">Rejoindre des amis</div>
@@ -2836,7 +2837,7 @@ mInner.addEventListener('click', e => {
     case 'go': if (d.to !== 'online' && NET.code) netLeave(); NET.err = ''; if (d.to === 'online' && NET.code && NET.room && NET.room.meta && CIRCUITS[NET.room.meta.circuit]) curCircuit && loadCircuit(NET.room.meta.circuit); menuScreen = d.to; pendingBuy = null; resetAsk = false; if (curCircuit) { selCirc = curCircuit; selCity = CIRCUITS[curCircuit].city; } render(); mInner.scrollTop = 0; mInner.scrollIntoView && $('#menu').scrollTo(0, 0); break;
     case 'circ': selCirc = d.id; render(); loadCircuit(d.id); if (menuScreen === 'online' && NET.code && NET.host) fb(roomP('meta/circuit'), 'PUT', selCirc, true).catch(() => {}); break;
     case 'net-create': case 'net-join': case 'net-launch': { if (NET.busy) break; NET.busy = true; NET.err = ''; if (d.act === 'net-join') { const ci = $('#netCode'); NET.codeIn = ci ? ci.value : ''; } render();
-      (d.act === 'net-create' ? netCreate() : d.act === 'net-join' ? netJoin(NET.codeIn) : netLaunch()).catch(e => { NET.err = 'Impossible : ' + (e && e.message || 'pas de connexion'); if (d.act !== 'net-launch') netLeave(); }).finally(() => { NET.busy = false; if (menuScreen === 'online' && state === 'menu') render(); }); break; }
+      (d.act === 'net-create' ? netCreate() : d.act === 'net-join' ? netJoin(NET.codeIn) : netLaunch()).catch(e => { NET.err = 'Impossible : ' + (navigator.onLine === false || (e && e.name === 'TypeError') ? 'pas de connexion internet' : (e && e.message || 'pas de connexion')); if (d.act !== 'net-launch') netLeave(); }).finally(() => { NET.busy = false; if (menuScreen === 'online' && state === 'menu') render(); }); break; }
     case 'net-leave': netLeave(); NET.err = ''; render(); break;
     case 'start-quick': startRace({ mode: 'quick', circuit: selCirc, laps: 3, moment: selMoment, ghost: !!PROF.settings.ghost }); break;
     case 'start-livraison': startRace({ mode: 'livraison', circuit: selCirc, laps: 1, solo: true, moment: selMoment }); break;
