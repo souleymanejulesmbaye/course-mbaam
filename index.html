@@ -2547,7 +2547,7 @@ $('#resBtns').addEventListener('click', e => { const b = e.target.closest('[data
 
 /* ================= En ligne : Firebase Realtime Database (REST + flux, sans bibliothèque) ================= */
 // Configuration du projet Firebase (console Firebase > Paramètres du projet > Vos applications > Web)
-const FIREBASE = Object.assign({ apiKey: '', databaseURL: '' }, store.get('mbaam.fbtest', {}));
+const FIREBASE = Object.assign({ apiKey: 'AIzaSyCYDhKHZefdvSvqhxrfchfyMtNBS6SwOtc', databaseURL: 'https://course-mbaam-default-rtdb.europe-west1.firebasedatabase.app' }, store.get('mbaam.fbtest', {}));
 const NET = { code: '', uid: '', host: false, room: null, es: null, off: 0, err: '', busy: false, lastStart: 0, sendT: 0, sending: false, others: [], startAt: 0, beat: null, codeIn: '', renderQ: false, resT: 0 };
 const netReady = () => !!(FIREBASE.apiKey && FIREBASE.databaseURL);
 const netBlocked = /claude|anthropic/i.test(location.hostname); // les pages d'artifact ne peuvent joindre aucun serveur extérieur

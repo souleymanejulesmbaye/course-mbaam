@@ -27,7 +27,7 @@ La formule gratuite de Firebase (Spark) suffit : 100 joueurs connectés en même
      - `apiKey` : commence par `AIza…`.
      - `databaseURL` : ressemble à `https://course-mbaam-default-rtdb.europe-west1.firebasedatabase.app`.
 
-Ces deux valeurs vont dans `index.html`, dans la ligne `const FIREBASE = …`. Elles ne sont pas des mots de passe : Firebase prévoit qu'elles soient dans l'application, et ce sont les règles de l'étape 4 qui protègent la base.
+Ces deux valeurs sont dans `index.html`, dans la ligne `const FIREBASE = …` (projet course-mbaam, base en Belgique). Elles ne sont pas des mots de passe : Firebase prévoit qu'elles soient dans l'application, et ce sont les règles de l'étape 4 qui protègent la base.
 
 ## Comment une course se déroule
 
